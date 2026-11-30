@@ -1,0 +1,10 @@
+{
+  "port": 8766,
+  "server": {
+    "ssh_host": "",
+    "mounts": [
+      { "path": "/", "label": "Système" },
+      { "path": "/mnt/data", "label": "Données" }
+    ]
+  }
+}

@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Maison · verre dépoli</title>
+<script src="config.js"></script>
+<style>
+:root{
+  --text:#f3f5ff; --muted:rgba(228,234,255,.58); --faint:rgba(228,234,255,.32);
+  --stroke:rgba(255,255,255,.13); --stroke-hi:rgba(255,255,255,.22);
+  --chip:rgba(255,255,255,.07); --chip-hi:rgba(255,255,255,.14);
+  --warm:#ffd27f; --cool:#8ec5ff; --ok:#7fe3b8; --bad:#ff8f8f; --violet:#b9a2ff;
+  --r:28px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100vw;height:100vh;overflow:hidden}
+body{background:#090c1a;color:var(--text);
+  font-family:"Segoe UI Variable Display","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;user-select:none;cursor:default}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- fond ---------- */
+.bg{position:fixed;inset:0;overflow:hidden;z-index:0}
+.blob{position:absolute;border-radius:50%;will-change:transform}
+.b1{width:1500px;height:1500px;left:-300px;top:-600px;background:radial-gradient(circle,rgba(88,86,214,.55),transparent 62%);animation:d1 70s ease-in-out infinite alternate}
+.b2{width:1300px;height:1300px;right:-350px;top:-400px;background:radial-gradient(circle,rgba(46,144,210,.45),transparent 62%);animation:d2 85s ease-in-out infinite alternate}
+.b3{width:1200px;height:1200px;left:700px;top:500px;background:radial-gradient(circle,rgba(190,82,160,.32),transparent 62%);animation:d3 95s ease-in-out infinite alternate}
+.b4{width:900px;height:900px;left:-200px;bottom:-500px;background:radial-gradient(circle,rgba(40,190,170,.25),transparent 62%);animation:d2 110s ease-in-out infinite alternate-reverse}
+@keyframes d1{to{transform:translate(380px,160px) scale(1.12)}}
+@keyframes d2{to{transform:translate(-320px,220px) scale(.92)}}
+@keyframes d3{to{transform:translate(-260px,-180px) scale(1.15)}}
+.grain{position:fixed;inset:0;z-index:1;opacity:.06;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---------- grille ---------- */
+.wrap{position:relative;z-index:2;margin:36px 60px;height:calc(100vh - 72px);align-content:stretch;display:grid;grid-template-columns:repeat(24,1fr);gap:20px;align-items:stretch}
+.card{position:relative;border-radius:var(--r);padding:26px 28px;
+  background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035));
+  border:1px solid var(--stroke);
+  box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.13);
+  backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%)}
+.col{display:flex;flex-direction:column}
+.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s10{grid-column:span 10}.s24{grid-column:span 24}
+.row2{display:contents}
+.title{display:flex;align-items:center;gap:10px;font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:16px;font-weight:600}
+.title svg{font-size:18px}
+.title .sp{flex:1}
+.title .meta{letter-spacing:.02em;text-transform:none;font-weight:400;color:var(--faint)}
+
+/* ---------- hero ---------- */
+.hero{display:flex;align-items:stretch;gap:30px}
+.clock{display:flex;flex-direction:column;justify-content:center;min-width:340px}
+.greet{font-size:18px;color:var(--muted);margin-bottom:2px}
+.time{font-size:112px;line-height:.95;font-weight:200;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.time .sec{font-size:30px;color:var(--faint);letter-spacing:0;margin-left:10px;font-weight:300}
+.date{font-size:23px;font-weight:300;margin-top:10px;text-transform:capitalize}
+.vsep{width:1px;background:linear-gradient(transparent,var(--stroke-hi),transparent)}
+.wx{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0}
+.wx-now{display:flex;align-items:center;gap:16px}
+.wx-now .big{font-size:58px;color:var(--warm)}
+.wx-now .t{font-size:50px;font-weight:200;line-height:1}
+.wx-now .c{font-size:18px;color:var(--muted);margin-top:4px}
+.wx-meta{display:flex;gap:16px;color:var(--muted);font-size:15px;margin-top:6px}
+.wx-meta span{display:flex;align-items:center;gap:6px}
+.fc{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.fc div{background:var(--chip);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:7px 4px;text-align:center}
+.fc .d{font-size:13px;color:var(--muted);text-transform:capitalize}
+.fc svg{font-size:22px;margin:4px 0 3px;color:var(--warm)}
+.fc .hi{font-size:16px}.fc .lo{font-size:13px;color:var(--faint);margin-left:4px}
+
+/* ---------- maison ---------- */
+.home{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:16px}
+.alarm{grid-column:span 2;display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:22px;background:var(--chip);border:1px solid rgba(255,255,255,.06)}
+.alarm .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px}
+.alarm .lbl{font-size:13px;color:var(--muted)}.alarm .st{font-size:19px;font-weight:500;white-space:nowrap}
+.alarm .acts{margin-left:auto;display:flex;gap:6px}
+.alarm .pill{height:36px;padding:0 13px;font-size:14px}
+.st-armed .ic{background:rgba(127,227,184,.16);color:var(--ok)}
+.st-disarmed .ic{background:rgba(255,255,255,.08);color:var(--muted)}
+.st-alert .ic{background:rgba(255,143,143,.2);color:var(--bad)}
+.pill{height:42px;padding:0 18px;border-radius:999px;background:var(--chip);border:1px solid var(--stroke);font-size:16px;display:inline-flex;align-items:center;gap:8px;transition:background .2s,border-color .2s,transform .1s}
+.pill:hover{background:var(--chip-hi);border-color:var(--stroke-hi)}
+.pill:active{transform:scale(.96)}
+.pill.on{background:rgba(255,255,255,.9);color:#141832;border-color:transparent}
+.tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;grid-column:span 2}
+.tile{border-radius:18px;padding:12px 14px;justify-content:flex-end;background:var(--chip);border:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:6px;text-align:left;transition:background .2s,transform .1s;position:relative;overflow:hidden}
+button.tile:hover{background:var(--chip-hi)}
+button.tile:active{transform:scale(.97)}
+.tile .top{margin-bottom:auto;display:flex;align-items:center;justify-content:space-between;font-size:20px;color:var(--muted)}
+.tile .n{font-size:15px;color:var(--muted)}.tile .v{font-size:18px;font-weight:500}
+.tile.lit .top{color:var(--warm)}
+.tile .hint{font-size:12px;color:var(--faint)}
+.cams{margin-top:auto;padding-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cam{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:3/2;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.06)}
+.cam img{position:relative;width:100%;height:100%;object-fit:cover;display:block}
+.cam .ph{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:6px;color:var(--faint);font-size:13px;background:radial-gradient(circle at 50% 40%,rgba(142,197,255,.10),transparent 70%)}
+.cam .ph svg{font-size:30px}
+.cam span{position:absolute;left:12px;bottom:10px;font-size:14px;padding:4px 10px;border-radius:999px;background:rgba(10,12,28,.55);backdrop-filter:blur(8px)}
+.cam .rec{position:absolute;right:12px;top:10px;width:10px;height:10px;border-radius:50%;background:var(--bad);box-shadow:0 0 12px var(--bad);display:none}
+.cam.motion .rec{display:block}
+
+/* ---------- en cours de lecture ---------- */
+.now{overflow:hidden}
+.now>.bg{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(60px) saturate(150%);opacity:.42;pointer-events:none;transition:opacity .8s}
+.now>:not(.bg){position:relative}
+.np{flex:1;display:flex;flex-direction:column;gap:14px;min-height:0}
+.np .cover{flex:1 1 0;min-height:110px;max-height:300px;aspect-ratio:1;align-self:center;border-radius:24px;background:rgba(255,255,255,.06) center/cover no-repeat;
+  box-shadow:0 22px 60px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.08);display:grid;place-items:center;font-size:64px;color:var(--faint)}
+.np .txt{text-align:center;min-width:0}
+.np .tt{font-size:22px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np .ar{font-size:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.np .prog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--faint);font-variant-numeric:tabular-nums}
+.np .prog .bar{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.np .prog .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cool),#fff);border-radius:3px;transition:width 1s linear}
+.np .ctl2{display:flex;justify-content:center;align-items:center;gap:16px}
+.np .ctl2 button{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:19px;background:var(--chip);border:1px solid var(--stroke);transition:background .2s,transform .1s}
+.np .ctl2 button:hover{background:var(--chip-hi)}
+.np .ctl2 button:active{transform:scale(.93)}
+.np .ctl2 .pp{width:62px;height:62px;font-size:26px;background:rgba(255,255,255,.92);color:#141832;border-color:transparent}
+.np .ctl2 .pp:hover{background:#fff}
+.np .srcs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.np .srcs button{font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--muted);border:1px solid transparent}
+.np .srcs button.on{border-color:var(--stroke-hi);color:var(--text)}
+.np.idle{justify-content:center;align-items:center;color:var(--faint);gap:10px;font-size:16px}
+.np.idle svg{font-size:54px;opacity:.5}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:14px;margin-left:8px;vertical-align:-1px}
+.eq i{width:3px;background:var(--ok);border-radius:1px;animation:eq 1s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.7s}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+/* caméras : photo / direct à la demande */
+.cam{cursor:pointer}
+.cam .cb{position:absolute;right:8px;top:8px;display:flex;gap:6px;opacity:0;transition:opacity .2s}
+.cam:hover .cb{opacity:1}
+.cam .cb button{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:16px;background:rgba(10,12,28,.62);backdrop-filter:blur(8px);border:1px solid var(--stroke)}
+.cam .cb button:hover{background:rgba(50,58,100,.85)}
+.cam .go{position:absolute;inset:0;display:grid;place-items:center;font-size:34px;color:#fff;opacity:0;transition:opacity .2s;background:rgba(5,7,18,.25);pointer-events:none}
+.cam:hover .go{opacity:.9}
+.cam.waking .ph div::after{content:" · photo en cours…"}
+.live{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:rgba(5,7,18,.55);backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .25s}
+.live.show{opacity:1;pointer-events:auto}
+.live .box{width:min(1400px,78vw);border-radius:28px;padding:18px;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid var(--stroke);box-shadow:0 40px 120px rgba(0,0,0,.6)}
+.live .lh{display:flex;align-items:center;gap:12px;font-size:19px;margin:2px 6px 14px}
+.live .lh .dotl{width:10px;height:10px;border-radius:50%;background:var(--bad);box-shadow:0 0 12px var(--bad);animation:blink 1.2s infinite}
+.live .lh .sp{flex:1}
+.live .lh .cd{color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
+.live .vid{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000;display:grid;place-items:center;color:var(--faint);font-size:17px}
+.live .vid img,.live .vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.live .ft{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+@keyframes blink{50%{opacity:.3}}
+/* hold-to-confirm */
+.hold{position:relative;overflow:hidden}
+.hold::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--warm);border-radius:3px}
+.hold.holding::after{width:100%;transition:width .9s linear}
+
+/* ---------- lumières ---------- */
+.lightmain{display:flex;align-items:center;gap:20px}
+.bulb{width:80px;height:80px;border-radius:26px;display:grid;place-items:center;font-size:46px;background:var(--chip);border:1px solid var(--stroke);transition:all .3s;color:var(--muted)}
+.bulb.on{background:radial-gradient(circle at 50% 40%,rgba(255,214,130,.55),rgba(255,180,80,.12));color:#fff4d6;border-color:rgba(255,214,130,.5);box-shadow:0 0 50px rgba(255,200,110,.35)}
+.lightmain .n{font-size:26px;font-weight:500}.lightmain .s{font-size:18px;color:var(--muted);margin-top:2px}
+.slider{margin:auto 0 8px;padding-top:22px;position:relative}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:46px;border-radius:16px;background:var(--chip);border:1px solid var(--stroke);overflow:hidden;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:46px;background:#fff;box-shadow:-2000px 0 0 2000px rgba(255,210,127,.38)}
+.slider .pc{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--text);pointer-events:none}
+.slider .lb{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none;display:flex;gap:8px;align-items:center}
+.scenes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.scenes .pill{justify-content:center;height:50px;border-radius:16px}
+.dots{display:flex;gap:14px;margin-top:auto;padding-top:20px;color:var(--muted);font-size:14px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.15)}
+.dot.on{background:var(--warm);box-shadow:0 0 10px rgba(255,210,127,.7)}
+.dot.na{background:transparent;border:1.5px dashed var(--bad)}
+
+/* ---------- volets ---------- */
+.covmain{display:flex;gap:20px;align-items:center;margin-bottom:14px}
+.win{width:84px;height:118px;border-radius:18px;border:1px solid var(--stroke-hi);background:linear-gradient(180deg,rgba(142,197,255,.35),rgba(255,210,127,.18));position:relative;overflow:hidden;flex:none}
+.win .sh{position:absolute;left:0;right:0;top:0;background:repeating-linear-gradient(180deg,rgba(220,228,255,.55) 0 7px,rgba(160,170,210,.45) 7px 9px);transition:height .6s}
+.covmain .n{font-size:22px;font-weight:500}.covmain .s{font-size:16px;color:var(--muted);margin:2px 0 10px}
+.covmain .grp{display:flex;gap:8px;margin-top:8px}.covmain .grp .pill{height:34px;font-size:14px;padding:0 12px}
+.ctl{display:flex;gap:8px}
+.ctl .pill{height:38px;width:48px;padding:0;justify-content:center;font-size:20px}
+.clist{flex:1;display:flex;flex-direction:column;gap:4px;justify-content:space-between}
+.crow{display:flex;align-items:center;gap:10px;padding:3px 4px 3px 14px;border-radius:14px;background:rgba(255,255,255,.035)}
+.crow .n{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .bar{width:62px;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.crow .bar i{display:block;height:100%;background:var(--cool);border-radius:3px}
+.crow .p{width:44px;text-align:right;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.crow .mini{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;font-size:17px;background:transparent;transition:background .2s}
+.crow .mini:hover{background:var(--chip-hi)}
+
+/* ---------- climat ---------- */
+.climgrid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:10px}
+.clim{display:flex;flex-direction:column;justify-content:space-between;border-radius:18px;padding:10px 12px 8px;background:var(--chip);border:1px solid rgba(255,255,255,.06);transition:opacity .3s}
+.clim.off{opacity:.5}
+.clim .hd{display:flex;align-items:center;justify-content:space-between}
+.clim .n{font-size:16px;color:var(--muted)}
+.clim .pw{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:17px;color:var(--muted)}
+.clim .pw:hover{background:var(--chip-hi)}
+.clim.on .pw{color:var(--warm)}
+.clim .cur{font-size:32px;font-weight:200;line-height:1.1;margin:0 0 6px}
+.clim .cur small{font-size:20px;color:var(--faint)}
+.clim .tg{display:flex;align-items:center;justify-content:space-between;background:rgba(0,0,0,.18);border-radius:12px;padding:3px}
+.clim .tg button{width:36px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:16px}
+.clim .tg button:hover{background:var(--chip-hi)}
+.clim .tg span{font-size:16px;font-variant-numeric:tabular-nums}
+.clim .tg span.pend{color:var(--warm)}
+.mode-heat .cur{color:#ffe2c2}.mode-cool .cur{color:#d4ebff}
+
+/* ---------- médias ---------- */
+.mlist{display:flex;flex-direction:column;gap:12px}
+#c-media .mlist{flex:1;justify-content:space-evenly}
+.media{display:flex;gap:14px;align-items:center;padding:10px 12px;border-radius:20px;background:var(--chip);border:1px solid rgba(255,255,255,.06)}
+.art{width:64px;height:64px;border-radius:16px;flex:none;display:grid;place-items:center;font-size:34px;color:var(--muted);background:rgba(255,255,255,.06);background-size:cover;background-position:center}
+.media .info{flex:1;min-width:0}
+.media .n{font-size:14px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.media .ttl{font-size:19px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.media .sub{font-size:15px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.media .acts{display:flex;gap:6px}
+.media .acts .pill{width:42px;padding:0;justify-content:center;font-size:17px}
+.media.ghost{border-style:dashed;border-color:rgba(255,255,255,.14);background:transparent}
+.media.ghost .ttl{color:var(--muted);font-weight:400}
+.badge{font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted)}
+.badge.play{background:rgba(127,227,184,.18);color:var(--ok)}
+
+/* ---------- homeserver ---------- */
+.srv{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr auto;gap:10px}
+.sv{border-radius:18px;padding:10px 14px;background:var(--chip);border:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:6px;min-width:0}
+.sv .hd{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.sv .hd span{text-transform:none;letter-spacing:0;color:var(--faint)}
+.sv .big{display:flex;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums}
+.sv .big b{font-size:30px;font-weight:200;line-height:1}
+.sv .big b small{font-size:14px;color:var(--faint)}
+.sv .big .t{font-size:17px;font-weight:300}
+.sv .big .t.hot{color:var(--warm)}
+.sv .sub{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sv .sub em{font-style:normal;color:var(--text)}
+.sv .pkl{font-size:12px;color:rgba(255,200,170,.7);margin-top:auto;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv .pkl em{font-style:normal;color:#ffc9a8;font-size:14px}
+.sv .pkl.fresh em{color:#ff9f7f;text-shadow:0 0 10px rgba(255,143,107,.7)}
+.sv .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.sv .bar i{display:block;height:100%;background:var(--cool);border-radius:3px}
+.sv .bar i.hi{background:var(--warm)}
+.sv .cores{height:16px;margin:0}
+.sv .spark{flex:1;min-height:30px;height:auto}
+.sv.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:18px;flex-wrap:wrap;padding:9px 14px}
+.sv.wide .st{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sv.wide .st .bar{width:70px}
+.sv.wide .sep{width:1px;align-self:stretch;background:var(--stroke)}
+.dk{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
+.dk b{font-weight:500;color:var(--text)}
+.dk span{padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.06);white-space:nowrap}
+.dk span em{font-style:normal;color:var(--text)}
+.srvoff{grid-column:1/-1;color:var(--faint);font-size:15px;padding:12px 4px}
+
+/* ---------- système ---------- */
+.sys{flex:1;display:grid;grid-template-columns:1.6fr 1.6fr .7fr 1.1fr .8fr;gap:14px}
+.sx{border-radius:20px;padding:16px 18px 14px;background:var(--chip);border:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:10px;min-width:0}
+.sx .hd{display:flex;align-items:baseline;gap:10px;font-size:14px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.sx .hd .nm{text-transform:none;letter-spacing:0;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.sx .split{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
+.sx .split>div{display:flex;flex-direction:column;justify-content:flex-end}
+.sx .split .spark,.sx>.spark{flex:1;min-height:52px;height:auto}
+.sx .gpur{display:flex;flex-direction:column;gap:6px}
+.sx .gpur .spark{min-height:44px}
+.sx .big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.sx .big b{font-size:42px;font-weight:200;line-height:1;font-variant-numeric:tabular-nums}
+.sx .big b small{font-size:18px;color:var(--faint);margin-left:2px}
+.sx .big .t{font-size:22px;font-weight:300;font-variant-numeric:tabular-nums}
+.sx .big .t.hot{color:var(--warm)}
+.sx .stats{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sx .stats em{font-style:normal;color:var(--text)}
+.spark{display:block;width:100%;height:52px}
+.cores{display:flex;gap:5px;align-items:flex-end;height:26px;margin-bottom:6px}
+.cores i{flex:1;border-radius:4px;background:rgba(255,255,255,.08);position:relative;height:100%;overflow:hidden}
+.cores i b{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,var(--violet),rgba(185,162,255,.35));border-radius:4px;transition:height .6s}
+/* ventilateurs animés */
+.fanb{display:inline-flex;align-items:center;gap:8px;margin-left:auto;font-size:13px;color:var(--muted);font-weight:400;align-self:center}
+.fanb .fw{display:flex;gap:4px}
+.fanb svg{width:34px;height:34px;display:block;color:var(--cool);will-change:transform}
+.fanb.fast svg{color:var(--warm)}
+.fanb .rv{display:flex;flex-direction:column;line-height:1.15;font-variant-numeric:tabular-nums}
+.fanb .rv em{font-style:normal;color:var(--text);font-size:18px}
+.fanb .rv small{font-size:11px;color:rgba(255,200,170,.75)}
+.fanb.off{font-size:11px;color:var(--faint);max-width:150px;line-height:1.2}
+.fanb.off svg{opacity:.35;width:26px;height:26px}
+/* pompe AIO */
+.cool{display:flex;gap:26px;align-items:center;justify-content:flex-start;padding:2px 0}
+.cool .fanb{margin-left:0}
+.pumpb{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.pumpb svg{width:40px;height:44px;display:block;overflow:visible}
+.pumpb .rv{display:flex;flex-direction:column;line-height:1.15;font-variant-numeric:tabular-nums}
+.pumpb .rv span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7fd8ff}
+.pumpb .rv em{font-style:normal;color:var(--text);font-size:18px}
+.pumpb .rv small{font-size:11px;color:rgba(255,200,170,.75)}
+.pumpb.fail .rv span,.pumpb.fail .rv em{color:var(--bad)}
+.pumpb.fail svg{filter:drop-shadow(0 0 8px rgba(255,143,143,.8))}
+/* jauge de puissance vs TDP */
+.pg{display:flex;flex-direction:column;gap:5px}
+.pgb{position:relative;height:10px;border-radius:5px;background:rgba(255,255,255,.08)}
+.pgb i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,rgba(255,210,127,.35),rgba(255,210,127,.85));transition:width .6s}
+.pgb b{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:#ff8f6b;box-shadow:0 0 10px rgba(255,143,107,.9)}
+.pgl{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pgl em{font-style:normal;color:var(--text);font-size:15px}
+.pgl .pk{color:#ffb08f}
+/* pastilles de pics */
+.pks{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:auto}
+.pkc{border-radius:12px;padding:5px 10px 4px;background:rgba(255,176,143,.07);border:1px solid rgba(255,176,143,.16);min-width:0}
+.pkc .l{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,200,170,.7);white-space:nowrap}
+.pkc .v{font-size:20px;font-weight:400;color:#ffc9a8;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pkc .v small{font-size:13px;color:rgba(255,200,170,.6);margin-left:2px}
+.pkc .v .pp{font-size:13px;margin-left:8px;padding:1px 7px;border-radius:999px;background:rgba(255,143,107,.18);color:#ffb08f;vertical-align:3px}
+.pkc .h{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.pkc.fresh{background:rgba(255,143,107,.18);border-color:rgba(255,143,107,.5);box-shadow:0 0 18px rgba(255,143,107,.25)}
+.pkc.fresh .h{color:#ffb08f}
+.ring{width:110px;height:110px;margin:auto;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:grid;place-items:center;font-size:28px;font-weight:200}
+.drv{flex:1;align-content:space-evenly;display:grid;grid-template-columns:repeat(2,1fr);gap:4px 14px;font-size:13px;color:var(--muted)}
+.drv div{display:flex;align-items:center;gap:7px}
+.drv .a{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.12);flex:none}
+.drv .a.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.drv span.b{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.drv span.b i{display:block;height:100%;background:var(--cool)}
+.drv span.b i.hi{background:var(--warm)}
+.drv .p{width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.sysoff{grid-column:1/-1;color:var(--faint);font-size:16px;padding:20px 4px}
+.title .rst{letter-spacing:.02em;text-transform:none;font-size:13px;color:var(--faint);padding:4px 10px;border-radius:999px;border:1px solid var(--stroke)}
+.title .rst:hover{color:var(--text);background:var(--chip-hi)}
+
+/* ---------- statut connexion ---------- */
+.conn{position:fixed;z-index:3;right:64px;top:10px;font-size:13px;color:var(--faint);display:flex;align-items:center;gap:8px}
+.conn i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.conn.ok i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.conn.err i{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+.toast{position:fixed;z-index:4;left:50%;top:20px;transform:translate(-50%,-10px);opacity:0;padding:10px 18px;border-radius:999px;background:rgba(20,24,50,.75);backdrop-filter:blur(12px);border:1px solid var(--stroke);font-size:15px;transition:all .3s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div>
+<div class="grain"></div>
+<div class="conn" id="conn"><i></i><span>Connexion…</span></div>
+<div class="toast" id="toast"></div>
+<div class="live" id="live"><div class="box">
+  <div class="lh"><i class="dotl"></i><span id="live-name"></span><span class="sp"></span><span class="cd" id="live-cd"></span></div>
+  <div class="vid" id="live-vid"></div>
+  <div class="ft"><button class="pill" data-live="more">+30 s</button><button class="pill" data-live="snap">Photo</button><button class="pill on" data-live="stop">Arrêter</button></div>
+</div></div>
+
+<main class="wrap">
+  <section class="card s10 hero">
+    <div class="clock">
+      <div class="greet" id="greet"></div>
+      <div class="time" id="time"></div>
+      <div class="date" id="date"></div>
+    </div>
+    <div class="vsep"></div>
+    <div class="wx" id="wx"></div>
+  </section>
+
+  <section class="card s7 col"><div class="title"><svg class="i"><use href="#i-home"/></svg>Maison<span class="sp"></span><span class="meta" id="presence"></span></div><div class="home" id="home"></div></section>
+
+  <section class="card s7 col" id="c-srv"><div class="title" id="srv-title"></div><div class="srv" id="srv"></div></section>
+
+  <section class="card s4 col" id="c-lights"></section>
+  <section class="card s6 col" id="c-covers"></section>
+  <section class="card s5 col" id="c-climate"></section>
+  <section class="card s5 col now" id="c-now"></section>
+  <section class="card s4 col" id="c-media"><div class="title" id="media-title"></div><div class="mlist" id="mlist"></div><div class="cams" id="cams"></div></section>
+
+  <section class="card s24 col"><div class="title" id="sys-title"></div><div class="sys" id="sys"></div></section>
+</main>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7z"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.2a4.3 4.3 0 0 0 .4-8.6A6 6 0 0 0 6.1 11 3.8 3.8 0 0 0 7 18.5z"/></symbol>
+  <symbol id="i-partly" viewBox="0 0 24 24"><path d="M8 4.5V3M3.8 6.3l-1-1M2.5 10.5H1M12.9 6.3l1-1"/><path d="M5.2 12.4a3.6 3.6 0 1 1 6.3-3.6"/><path d="M9 20h8.5a3.6 3.6 0 0 0 .4-7.2A5 5 0 0 0 8.3 14 3 3 0 0 0 9 20z"/></symbol>
+  <symbol id="i-fog" viewBox="0 0 24 24"><path d="M6.5 13h11a3.8 3.8 0 0 0 .3-7.5A5.5 5.5 0 0 0 7.2 6.4 3.4 3.4 0 0 0 6.5 13z"/><path d="M4 16.5h16M6 20h12"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 14.5h10.2a4.3 4.3 0 0 0 .4-8.6A6 6 0 0 0 6.1 7 3.8 3.8 0 0 0 7 14.5z"/><path d="M8 17.5l-1 3M12 17.5l-1 3M16 17.5l-1 3"/></symbol>
+  <symbol id="i-snow" viewBox="0 0 24 24"><path d="M7 14.5h10.2a4.3 4.3 0 0 0 .4-8.6A6 6 0 0 0 6.1 7 3.8 3.8 0 0 0 7 14.5z"/><path d="M8 18h.01M12 18h.01M16 18h.01M10 21h.01M14 21h.01"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></symbol>
+  <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1V16h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-blinds" viewBox="0 0 24 24"><path d="M3 4h18M5 4v11M19 4v11M5 8h14M5 12h14M5 15h14M12 15v3"/><circle cx="12" cy="19.5" r="1.5"/></symbol>
+  <symbol id="i-thermo" viewBox="0 0 24 24"><path d="M14 14.6V5a2 2 0 1 0-4 0v9.6a4 4 0 1 0 4 0z"/><path d="M12 11v6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.8-3.4 8-8 9-4.6-1-8-4.2-8-9V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.4"/></symbol>
+  <symbol id="i-shield-off" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.8-3.4 8-8 9-4.6-1-8-4.2-8-9V6z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-robot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="2.2"/><path d="M7 16h10"/></symbol>
+  <symbol id="i-garage" viewBox="0 0 24 24"><path d="M3 21V9.5L12 4l9 5.5V21"/><path d="M7 21v-9h10v9M7 15h10M7 18h10"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="13" rx="2.5"/><path d="M8 21h8"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><rect x="5.5" y="2.5" width="13" height="19" rx="3"/><circle cx="12" cy="14.5" r="3.2"/><path d="M12 7h.01"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h3L9 4h6l1.5 2h3A1.5 1.5 0 0 1 21 7.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-vol-up" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-vol-down" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 5.5v13l-9-6.5z" fill="currentColor"/><path d="M6 5.5v13" stroke-width="2.4"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 5.5v13l9-6.5z" fill="currentColor"/><path d="M18 5.5v13" stroke-width="2.4"/></symbol>
+</svg>
+
+<script>
+/* ================= configuration (fichier config.js, voir config.example.js) ================= */
+const cfg = window.HA_CONFIG || {};
+const E = Object.assign({
+  weather: null, person: null,
+  alarm: null, alarmName: "Alarme",
+  garage: null, garageName: "Garage",
+  vacuum: null, vacuumName: null,
+  spots: null, spotsName: null, spotsArea: "", spotsIndiv: [], scripts: [],
+  mainCover: null, mainCoverName: null, covers: [],
+  climates: [], cameras: [], appleTvs: [], hiddenMedia: [],
+}, cfg.entities);
+const EMPTY = (k) => `<div class="srvoff">À configurer : « ${k} » dans config.js</div>`;
+const SYS = Object.assign({ url: "http://127.0.0.1:8766", tdp: { cpu: 120, gpu: 300 }, fanCount: { cpu: 1 }, fanMax: { cpu: null, pump: null } }, cfg.system);
+
+/* ================= utilitaires ================= */
+const $ = (id) => document.getElementById(id);
+const icon = (n) => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const S = {}; // états
+const st = (id) => S[id];
+const isOn = (id) => st(id)?.state === "on";
+const attr = (id, k) => st(id)?.attributes?.[k];
+const fmtT = (v) => (v == null || isNaN(v) ? "–" : (Math.round(v * 10) / 10).toLocaleString("fr-FR"));
+
+const WX = {
+  "clear-night": ["moon", "Nuit claire"], cloudy: ["cloud", "Nuageux"], exceptional: ["bolt", "Exceptionnel"],
+  fog: ["fog", "Brouillard"], hail: ["snow", "Grêle"], lightning: ["bolt", "Orage"], "lightning-rainy": ["bolt", "Orage pluvieux"],
+  partlycloudy: ["partly", "Éclaircies"], pouring: ["rain", "Averses"], rainy: ["rain", "Pluie"], snowy: ["snow", "Neige"],
+  "snowy-rainy": ["snow", "Neige fondue"], sunny: ["sun", "Ensoleillé"], windy: ["wind", "Venteux"], "windy-variant": ["wind", "Venteux"],
+};
+const ALARM = {
+  disarmed: ["Désarmée", "disarmed"], armed_home: ["Armée · Domicile", "armed"], armed_away: ["Armée · Absent", "armed"],
+  armed_night: ["Armée · Nuit", "armed"], armed_vacation: ["Armée · Vacances", "armed"], arming: ["Armement…", "armed"],
+  pending: ["En attente…", "alert"], triggered: ["Déclenchée !", "alert"], disarming: ["Désarmement…", "disarmed"],
+};
+const VAC = { docked: "À la base", cleaning: "Nettoyage", returning: "Retour base", idle: "Inactif", paused: "En pause", error: "Erreur" };
+const MEDIA = { playing: "Lecture", paused: "Pause", idle: "Inactif", off: "Éteint", standby: "Veille", on: "Allumé", unavailable: "Indisponible" };
+
+/* ================= WebSocket Home Assistant ================= */
+let ws, nextId = 1, backoff = 1000;
+const pending = {}, subs = {};
+let forecast = [];
+
+function send(msg) {
+  return new Promise((res) => {
+    const id = nextId++;
+    pending[id] = res;
+    ws.send(JSON.stringify({ id, ...msg }));
+  });
+}
+function subscribe(msg, cb) {
+  const id = nextId++;
+  subs[id] = cb;
+  ws.send(JSON.stringify({ id, ...msg }));
+}
+async function call(domain, service, data) {
+  const r = await send({ type: "call_service", domain, service, service_data: data });
+  if (!r.success) toast("Erreur : " + (r.error?.message || "service refusé"));
+}
+function setConn(cls, txt) { const c = $("conn"); c.className = "conn " + cls; c.querySelector("span").textContent = txt; }
+
+function connect() {
+  if (!cfg?.token) { setConn("err", "config.js manquant"); return; }
+  ws = new WebSocket(cfg.url.replace(/^http/, "ws") + "/api/websocket");
+  ws.onmessage = async (e) => {
+    const m = JSON.parse(e.data);
+    if (m.type === "auth_required") ws.send(JSON.stringify({ type: "auth", access_token: cfg.token }));
+    else if (m.type === "auth_invalid") { setConn("err", "Token refusé"); ws.onclose = null; }
+    else if (m.type === "auth_ok") {
+      backoff = 1000; nextId = 1;
+      setConn("ok", "Home Assistant");
+      const r = await send({ type: "get_states" });
+      r.result.forEach((s) => (S[s.entity_id] = s));
+      subscribe({ type: "subscribe_events", event_type: "state_changed" }, (ev) => {
+        const d = ev.data; if (d.new_state) S[d.entity_id] = d.new_state; else delete S[d.entity_id];
+        schedule();
+      });
+      subscribe({ type: "weather/subscribe_forecast", entity_id: E.weather, forecast_type: "daily" }, (ev) => { forecast = ev.forecast || []; schedule(); });
+      schedule();
+    } else if (m.type === "result" && pending[m.id]) { pending[m.id](m); delete pending[m.id]; }
+    else if (m.type === "event" && subs[m.id]) subs[m.id](m.event);
+  };
+  ws.onclose = () => { setConn("err", "Reconnexion…"); setTimeout(connect, backoff); backoff = Math.min(backoff * 2, 30000); };
+}
+
+/* ================= rendu ================= */
+let interacting = false, queued = false;
+function schedule() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; if (!interacting) render(); }); }
+
+function render() {
+  renderWeather(); renderHome(); renderLights(); renderCovers(); renderClimate(); renderMedia(); renderNow();
+}
+
+function renderWeather() {
+  const w = st(E.weather); if (!w) return;
+  const [ic, lbl] = WX[w.state] || ["cloud", w.state];
+  const a = w.attributes;
+  const days = forecast.slice(0, 5).map((f, i) => {
+    const d = new Date(f.datetime);
+    const name = i === 0 ? "Auj." : d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "");
+    return `<div><div class="d">${name}</div>${icon((WX[f.condition] || ["cloud"])[0])}<div><span class="hi">${Math.round(f.temperature)}°</span><span class="lo">${f.templow != null ? Math.round(f.templow) + "°" : ""}</span></div></div>`;
+  }).join("");
+  $("wx").innerHTML = `
+    <div class="wx-now"><span class="big">${icon(ic)}</span>
+      <div><div class="t">${fmtT(a.temperature)}°</div><div class="c">${lbl}</div></div></div>
+    <div class="wx-meta"><span>${icon("drop")}${a.humidity ?? "–"} %</span><span>${icon("wind")}${fmtT(a.wind_speed)} ${esc(a.wind_speed_unit || "km/h")}</span></div>
+    <div class="fc">${days}</div>`;
+}
+
+function renderHome() {
+  const al = st(E.alarm), [alLbl, alCls] = ALARM[al?.state] || [al?.state || "–", "disarmed"];
+  const armed = alCls === "armed";
+  const p = st(E.person), pName = attr(E.person, "friendly_name") || "";
+  $("presence").innerHTML = p ? `${esc(pName)} · ${p.state === "home" ? "à la maison" : "absent"}` : "";
+  const g = st(E.garage), v = st(E.vacuum);
+  const vBat = attr(E.vacuum, "battery_level");
+  const GAR = { on: "Activé", off: "Désactivé", open: "Ouvert", closed: "Fermé", opening: "Ouverture…", closing: "Fermeture…" };
+  const tiles = [
+    E.garage && `<button class="tile hold ${["on", "open"].includes(g?.state) ? "lit" : ""}" data-hold="homeassistant.toggle" data-e="${E.garage}">
+        <div class="top">${icon("garage")}</div><div class="n">${esc(E.garageName)}</div><div class="v">${GAR[g?.state] || g?.state || "–"}</div><div class="hint">maintenir</div></button>`,
+    E.vacuum && `<button class="tile" data-svc="${v?.state === "cleaning" ? "vacuum.return_to_base" : "vacuum.start"}" data-e="${E.vacuum}">
+        <div class="top">${icon("robot")}${vBat != null ? `<span style="font-size:14px">${vBat} %</span>` : ""}</div><div class="n">${esc(E.vacuumName || attr(E.vacuum, "friendly_name") || "Aspirateur")}</div><div class="v">${esc(VAC[v?.state] || v?.state || "–")}</div><div class="hint">${v?.state === "cleaning" ? "renvoyer à la base" : "lancer"}</div></button>`,
+    E.person && `<div class="tile"><div class="top">${icon("user")}</div><div class="n">Présence</div><div class="v">${p?.state === "home" ? "À la maison" : p ? "Absent" : "–"}</div></div>`,
+  ].filter(Boolean);
+  $("home").innerHTML = `
+    ${E.alarm ? `<div class="alarm st-${alCls}">
+      <div class="ic">${icon(armed ? "shield" : "shield-off")}</div>
+      <div><div class="lbl">${esc(E.alarmName)}</div><div class="st">${esc(alLbl)}</div></div>
+      <div class="acts">
+        <button class="pill ${al?.state === "armed_home" ? "on" : ""}" data-svc="alarm_control_panel.alarm_arm_home" data-e="${E.alarm}">Domicile</button>
+        <button class="pill ${al?.state === "armed_away" ? "on" : ""}" data-svc="alarm_control_panel.alarm_arm_away" data-e="${E.alarm}">Absent</button>
+        <button class="pill hold ${al?.state === "disarmed" ? "on" : ""}" data-hold="alarm_control_panel.alarm_disarm" data-e="${E.alarm}" title="Maintenir pour désarmer">Désarmer</button>
+      </div>
+    </div>` : ""}
+    ${!E.alarm && !tiles.length ? EMPTY("alarm, garage, vacuum, person") : ""}
+    ${tiles.length ? `<div class="tiles" style="grid-template-columns:repeat(${tiles.length},1fr)">${tiles.join("")}</div>` : ""}`;
+}
+
+function renderLights() {
+  const l = st(E.spots), on = l?.state === "on";
+  const pct = on ? Math.round(((attr(E.spots, "brightness") || 0) / 255) * 100) : 0;
+  const dots = E.spotsIndiv.map((id) => `<i class="dot ${st(id)?.state === "unavailable" ? "na" : isOn(id) ? "on" : ""}" title="${esc(attr(id, "friendly_name"))}"></i>`).join("");
+  const na = E.spotsIndiv.filter((id) => st(id)?.state === "unavailable").length;
+  $("c-lights").innerHTML = `
+    <div class="title">${icon("bulb")}Lumières<span class="sp"></span><span class="meta">${esc(E.spotsArea)}</span></div>
+    ${E.spots ? `<div class="lightmain">
+      <button class="bulb ${on ? "on" : ""}" data-svc="light.toggle" data-e="${E.spots}">${icon("bulb")}</button>
+      <div><div class="n">${esc(E.spotsName || attr(E.spots, "friendly_name") || "Lumière")}</div><div class="s">${l?.state === "unavailable" ? "Indisponible" : on ? `Allumée · ${pct} %` : "Éteinte"}</div></div>
+    </div>
+    <div class="slider"><input type="range" min="1" max="100" value="${pct || 1}" data-bright="${E.spots}"><span class="lb">${icon("sun")}Luminosité</span><span class="pc">${pct} %</span></div>` : ""}
+    ${E.scripts.length ? `<div class="scenes">${E.scripts.map(([id, n, ic]) => `<button class="pill" data-svc="script.turn_on" data-e="${id}">${icon(ic || "sun")}${esc(n)}</button>`).join("")}</div>` : ""}
+    ${!E.spots && !E.scripts.length && !E.spotsIndiv.length ? EMPTY("spots") : ""}
+    ${E.spotsIndiv.length ? `<div class="dots">${dots}<span>${E.spotsIndiv.length - na} lampes en ligne${na ? ` · ${na} hors ligne` : ""}</span></div>` : ""}`;
+}
+
+function coverPos(id) { const s = st(id); if (!s) return null; const p = s.attributes.current_position; return p != null ? p : s.state === "open" ? 100 : s.state === "closed" ? 0 : null; }
+function coverTxt(id) {
+  const s = st(id); if (!s) return "–";
+  if (s.state === "opening") return "Ouverture…"; if (s.state === "closing") return "Fermeture…";
+  if (s.state === "unavailable") return "Indisponible";
+  const p = coverPos(id); return p === 0 ? "Fermé" : p === 100 ? "Ouvert" : `Ouvert à ${p} %`;
+}
+function renderCovers() {
+  const p = coverPos(E.mainCover) ?? 0;
+  const rows = E.covers.map(([id, n]) => {
+    const cp = coverPos(id) ?? 0;
+    return `<div class="crow"><span class="n">${esc(n)}</span><span class="bar"><i style="width:${cp}%"></i></span><span class="p">${cp} %</span>
+      <button class="mini" data-svc="cover.open_cover" data-e="${id}">${icon("up")}</button>
+      <button class="mini" data-svc="cover.close_cover" data-e="${id}">${icon("down")}</button></div>`;
+  }).join("");
+  const ids = [E.mainCover, ...E.covers.map((c) => c[0])].filter(Boolean), allCovers = ids.join(",");
+  const open = ids.filter((id) => (coverPos(id) ?? 0) > 0).length;
+  const grp = ids.length > 1 ? `<div class="grp">
+          <button class="pill hold" data-hold="cover.open_cover" data-e="${allCovers}">${icon("up")}Tout ouvrir</button>
+          <button class="pill hold" data-hold="cover.close_cover" data-e="${allCovers}">${icon("down")}Tout fermer</button>
+        </div>` : "";
+  $("c-covers").innerHTML = `
+    <div class="title">${icon("blinds")}Volets<span class="sp"></span><span class="meta">${open}/${ids.length} ouverts</span></div>
+    ${E.mainCover ? `<div class="covmain">
+      <div class="win"><div class="sh" style="height:${100 - p}%"></div></div>
+      <div><div class="n">${esc(E.mainCoverName || attr(E.mainCover, "friendly_name") || "Volet")}</div><div class="s">${coverTxt(E.mainCover)}</div>
+        <div class="ctl">
+          <button class="pill" data-svc="cover.open_cover" data-e="${E.mainCover}">${icon("up")}</button>
+          <button class="pill" data-svc="cover.stop_cover" data-e="${E.mainCover}">${icon("stop")}</button>
+          <button class="pill" data-svc="cover.close_cover" data-e="${E.mainCover}">${icon("down")}</button>
+        </div>
+        ${grp}</div>
+    </div>` : grp ? `<div class="covmain">${grp}</div>` : ""}
+    ${ids.length ? `<div class="clist">${rows}</div>` : EMPTY("covers")}`;
+}
+
+const pendingTemp = {}, tempTimers = {};
+function renderClimate() {
+  const tiles = E.climates.map(([id, n]) => {
+    const s = st(id); const on = s && s.state !== "off" && s.state !== "unavailable";
+    const tgt = pendingTemp[id] ?? s?.attributes?.temperature;
+    return `<div class="clim ${on ? "on" : "off"} mode-${s?.state}">
+      <div class="hd"><span class="n">${esc(n)}</span><button class="pw" data-svc="climate.${on ? "turn_off" : "turn_on"}" data-e="${id}">${icon("power")}</button></div>
+      <div class="cur">${fmtT(s?.attributes?.current_temperature)}<small>°</small></div>
+      <div class="tg"><button data-temp="-1" data-e="${id}">${icon("minus")}</button>
+        <span class="${pendingTemp[id] != null ? "pend" : ""}">${on ? fmtT(tgt) + "°" : "Arrêt"}</span>
+        <button data-temp="1" data-e="${id}">${icon("plus")}</button></div>
+    </div>`;
+  }).join("");
+  const running = E.climates.filter(([id]) => { const s = st(id); return s && s.state !== "off" && s.state !== "unavailable"; }).length;
+  $("c-climate").innerHTML = `<div class="title">${icon("thermo")}Climat<span class="sp"></span><span class="meta">${running} en marche</span></div>${tiles ? `<div class="climgrid">${tiles}</div>` : EMPTY("climates")}`;
+}
+
+function renderMedia() {
+  const players = Object.values(S).filter((s) => s.entity_id.startsWith("media_player.") && !E.hiddenMedia.includes(s.entity_id));
+  const names = players.map((p) => (p.attributes.friendly_name || "").toLowerCase());
+  const rows = players.map((p) => {
+    const a = p.attributes, playing = p.state === "playing";
+    const isTv = a.device_class === "tv" || /apple tv/i.test(a.model || "") || a.app_name != null;
+    const art = a.entity_picture ? `style="background-image:url('${cfg.url}${a.entity_picture}')"` : "";
+    const title = a.media_title || (a.app_name ? a.app_name : MEDIA[p.state] || p.state);
+    const sub = a.media_artist || a.media_series_title || a.media_album_name || (a.media_title ? a.app_name || "" : "");
+    return `<div class="media"><div class="art" ${art}>${a.entity_picture ? "" : icon(isTv ? "tv" : "speaker")}</div>
+      <div class="info"><div class="n">${esc(a.friendly_name)}<span class="badge ${playing ? "play" : ""}">${esc(MEDIA[p.state] || p.state)}</span></div>
+        <div class="ttl">${esc(title)}</div><div class="sub">${esc(sub)}</div></div>
+      <div class="acts">
+        <button class="pill" data-svc="media_player.media_play_pause" data-e="${p.entity_id}">${icon(playing ? "pause" : "play")}</button>
+      </div></div>`;
+  });
+  const ghosts = E.appleTvs.filter(([match]) => !names.includes(match)).map(([, label]) =>
+    `<div class="media ghost"><div class="art">${icon("tv")}</div><div class="info"><div class="n">${esc(label)}</div><div class="ttl">À appairer dans HA</div><div class="sub">Détectée sur le réseau</div></div></div>`);
+  const nPlay = players.filter((p) => p.state === "playing").length;
+  $("media-title").innerHTML = `${icon("tv")}Médias<span class="sp"></span><span class="meta">${nPlay ? nPlay + " en lecture" : "Rien en lecture"}</span>`;
+  $("mlist").innerHTML = [...rows, ...ghosts].join("");
+  renderCams();
+}
+
+// caméras : photo du dernier événement (image.<caméra>_event_image) si dispo, sinon image caméra ; rendu seulement si l'URL change
+let camKey = "";
+function camSrc(id) {
+  const ev = "image." + id.split(".")[1] + "_event_image";
+  const evPic = st(ev) && !["unknown", "unavailable"].includes(st(ev).state) ? attr(ev, "entity_picture") : null;
+  const pic = evPic || attr(id, "entity_picture");
+  return pic ? cfg.url + pic + (pic.includes("?") ? "&" : "?") + "t=" + camTick : "";
+}
+function renderCams(force) {
+  const items = E.cameras.map(([id, name, motion]) => ({ id, name, motion: isOn(motion), src: camSrc(id) }));
+  const key = JSON.stringify(items);
+  if (key === camKey && !force) return;
+  camKey = key;
+  $("cams").innerHTML = items.map((c) => `<div class="cam ${c.motion ? "motion" : ""} ${camWaking[c.id] ? "waking" : ""}" data-live-cam="${c.id}" data-name="${esc(c.name)}" title="Cliquer pour le direct (${LIVE_SECS} s)">
+      <div class="ph">${icon("cam")}<div>Pas d'image récente</div></div>
+      ${c.src ? `<img src="${c.src}" alt="" onerror="this.remove()">` : ""}
+      <div class="go">${icon("play")}</div>
+      <div class="cb"><button data-snap="${c.id}" title="Prendre une photo (réveille la caméra quelques secondes)">${icon("cam")}</button></div>
+      <span>${esc(c.name)}</span><i class="rec"></i></div>`).join("");
+}
+
+/* ================= interactions ================= */
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2600); }
+function svc(spec, ent, extra = {}) {
+  const [d, s] = spec.split(".");
+  const ids = ent.split(",");
+  call(d, s, { entity_id: ids.length > 1 ? ids : ids[0], ...extra });
+}
+
+document.addEventListener("pointerdown", () => (interacting = true));
+document.addEventListener("pointerup", () => { interacting = false; setTimeout(schedule, 50); });
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-svc]");
+  if (b) { svc(b.dataset.svc, b.dataset.e); return; }
+  const t = e.target.closest("[data-temp]");
+  if (t) {
+    const id = t.dataset.e, s = st(id); if (!s || s.state === "off") return;
+    const step = s.attributes.target_temp_step || 1; // les clims n'acceptent que des degrés entiers
+    const cur = pendingTemp[id] ?? s.attributes.temperature ?? 20;
+    const raw = Math.round((cur + Number(t.dataset.temp) * step) / step) * step;
+    const nv = Math.min(s.attributes.max_temp ?? 30, Math.max(s.attributes.min_temp ?? 16, raw));
+    pendingTemp[id] = nv; renderClimate();
+    clearTimeout(tempTimers[id]);
+    tempTimers[id] = setTimeout(async () => { await call("climate", "set_temperature", { entity_id: id, temperature: nv }); delete pendingTemp[id]; schedule(); }, 900);
+  }
+});
+
+// maintenir pour confirmer (garage, désarmement, tous les volets)
+let holdTimer = null, holdEl = null;
+document.addEventListener("pointerdown", (e) => {
+  const h = e.target.closest("[data-hold]"); if (!h) return;
+  holdEl = h; h.classList.add("holding");
+  holdTimer = setTimeout(() => { svc(h.dataset.hold, h.dataset.e); h.classList.remove("holding"); toast("Commande envoyée"); holdEl = null; }, 900);
+});
+const cancelHold = () => { clearTimeout(holdTimer); if (holdEl) { holdEl.classList.remove("holding"); toast("Maintiens le bouton pour confirmer"); } holdEl = null; };
+document.addEventListener("pointerup", cancelHold);
+document.addEventListener("pointerout", (e) => { if (holdEl && e.target === holdEl && !holdEl.contains(e.relatedTarget)) cancelHold(); });
+
+// luminosité
+document.addEventListener("input", (e) => {
+  if (!e.target.dataset.bright) return;
+  e.target.parentElement.querySelector(".pc").textContent = e.target.value + " %";
+});
+document.addEventListener("change", (e) => {
+  if (!e.target.dataset.bright) return;
+  call("light", "turn_on", { entity_id: e.target.dataset.bright, brightness_pct: Number(e.target.value) });
+});
+
+/* ================= système (service local sysmon.py) ================= */
+const SYS_URL = SYS.url;
+const TDP = SYS.tdp; // puissance max de référence (W) pour les jauges et les % de pic
+const GB = 1024 ** 3;
+const hhmm = (t) => new Date(t * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const rate = (mb) => (mb == null ? "–" : mb >= 100 ? Math.round(mb) + " Mo/s" : mb >= 1 ? mb.toFixed(1) + " Mo/s" : Math.round(mb * 1000) + " Ko/s");
+const rateParts = (mb) => { const t = rate(mb).split(" "); return t[0] + `<small>${t[1] || ""}</small>`; };
+
+function spark(series, colors, max, peakVal) {
+  const W = 300, H = 60;
+  const m = max ?? Math.max(1, ...series.flat().map((v) => v || 0)) * 1.15;
+  const paths = series.map((arr, si) => {
+    const pts = (arr || []).map((v) => (v == null ? 0 : v));
+    if (pts.length < 2) return "";
+    const n = Math.max(pts.length - 1, 1);
+    const xy = pts.map((v, i) => [(i / n) * W, H - Math.min(v / m, 1) * (H - 2) - 1]);
+    const line = xy.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("");
+    const c = colors[si], id = "g" + c.replace("#", "");
+    return `<path d="${line}L${W} ${H}L0 ${H}Z" fill="url(#${id})"/><path d="${line}" fill="none" stroke="${c}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
+  }).join("");
+  const defs = [...new Set(colors)].map((c) => `<linearGradient id="g${c.replace("#", "")}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join("");
+  const pl = peakVal != null && peakVal > 0 ? `<line x1="0" x2="${W}" y1="${H - Math.min(peakVal / m, 1) * (H - 2) - 1}" y2="${H - Math.min(peakVal / m, 1) * (H - 2) - 1}" stroke="#ff8f6b" stroke-width="1.2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>` : "";
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs>${defs}</defs>${paths}${pl}</svg>`;
+}
+function ring(pct, color) {
+  const r = 50, c = 2 * Math.PI * r;
+  return `<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="10"/>
+    <circle cx="60" cy="60" r="${r}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * pct) / 100} ${c}"/></svg>
+    <div class="v">${Math.round(pct)}<small style="font-size:13px;color:var(--faint)">%</small></div></div>`;
+}
+// jauge puissance actuelle + repère du pic, sur l'échelle du TDP
+function pgauge(cur, pk, max) {
+  if (cur == null) return "";
+  const top = Math.max(max, pk?.v || 0, cur);
+  return `<div class="pg"><div class="pgb"><i style="width:${(cur / top) * 100}%"></i>${pk ? `<b style="left:${(pk.v / top) * 100}%"></b>` : ""}</div>
+    <div class="pgl"><span><em>${Math.round(cur)} W</em> / TDP ${max} W</span>${pk ? `<span class="pk">pic ${Math.round(pk.v)} W · ${Math.round((pk.v / max) * 100)} %</span>` : ""}</div></div>`;
+}
+// pastille de pic ; « fresh » si atteint il y a moins de 2 min
+function pkc(label, pk, fmt, pctOf) {
+  if (!pk) return `<div class="pkc"><div class="l">${label}</div><div class="v">–</div><div class="h">&nbsp;</div></div>`;
+  const fresh = Date.now() / 1000 - pk.t < 120;
+  const pct = pctOf ? `<span class="pp">${Math.round((pk.v / pctOf) * 100)} %</span>` : "";
+  return `<div class="pkc ${fresh ? "fresh" : ""}"><div class="l">${label}</div><div class="v">${fmt(pk.v)}${pct}</div><div class="h">${fresh ? "à l'instant" : "à " + hhmm(pk.t)}</div></div>`;
+}
+const fPct = (v) => `${Math.round(v)}<small>%</small>`, fDeg = (v) => `${Math.round(v)}<small>°C</small>`, fW = (v) => `${Math.round(v)}<small>W</small>`;
+
+
+function renderSrv(d) {
+  const s = d.srv, pk = d.peaks;
+  if (d.srv_enabled === false) {
+    $("srv-title").innerHTML = `${icon("home")}Serveur`;
+    $("srv").innerHTML = `<div class="srvoff">Aucun serveur configuré (optionnel) : voir sysmon.config.json dans le README.</div>`;
+    return;
+  }
+  if (!s || d.srv_age > 15) {
+    $("srv-title").innerHTML = `${icon("home")}Serveur`;
+    $("srv").innerHTML = `<div class="srvoff">${s ? "Serveur injoignable depuis " + Math.round(d.srv_age) + " s" : "Connexion au serveur…"}</div>`;
+    return;
+  }
+  const up = s.uptime, upTxt = `${Math.floor(up / 86400) ? Math.floor(up / 86400) + " j " : ""}${Math.floor((up % 86400) / 3600)} h`;
+  $("srv-title").innerHTML = `${icon("home")}Serveur<span class="sp"></span><span class="meta">${esc(s.host)} · ${esc(s.cpu_name.replace("Intel(R) ", ""))} · allumé ${upTxt}</span>`;
+  const fresh = (k) => (pk[k] && Date.now() / 1000 - pk[k].t < 120 ? "fresh" : "");
+  const pkv = (k, fmt) => (pk[k] ? `<em>${fmt(pk[k].v)}</em> ${Date.now() / 1000 - pk[k].t < 120 ? "à l'instant" : hhmm(pk[k].t)}` : "–");
+  const memPct = s.mem.total ? (s.mem.used / s.mem.total) * 100 : 0;
+  const nCores = (s.cores || []).length || 1;
+  const fsRow = (s.fs || []).map((f) => `<span class="st">${esc(f.label || (f.mount === "/" ? "Système" : f.mount))}
+      <span class="bar"><i class="${f.pct >= 85 ? "hi" : ""}" style="width:${f.pct}%"></i></span><em style="font-style:normal;color:var(--text)">${Math.round(f.pct)} %</em>
+      <span style="color:var(--faint)">${Math.round((f.size - f.used) / GB)} Go libres</span></span>`).join("");
+  const dk = s.docker || {};
+  const top = (dk.top || []).slice(0, 3).map((c) => `<span>${esc(c.name)} <em>${(c.cpu / nCores).toFixed(1)} %</em></span>`).join("");
+  $("srv").innerHTML = `
+    <div class="sv"><div class="hd">CPU<span>charge ${s.load[0].toFixed(2)}</span></div>
+      <div class="big"><b>${Math.round(s.cpu)}<small>%</small></b>${s.temp.cpu != null ? `<span class="t ${s.temp.cpu >= 80 ? "hot" : ""}">${Math.round(s.temp.cpu)}°</span>` : ""}</div>
+      <div class="cores">${(s.cores || []).map((c) => `<i><b style="height:${c}%"></b></i>`).join("")}</div>
+      <div class="pkl ${fresh("srv_cpu")}">Pic ${pkv("srv_cpu", (v) => Math.round(v) + " %")}${pk.srv_temp ? ` · <em>${Math.round(pk.srv_temp.v)}°</em>` : ""}</div></div>
+    <div class="sv"><div class="hd">Mémoire<span>${(s.mem.used / GB).toFixed(1)} / ${(s.mem.total / GB).toFixed(1)} Go</span></div>
+      <div class="big"><b>${Math.round(memPct)}<small>%</small></b>${s.temp.nvme != null ? `<span class="t ${s.temp.nvme >= 70 ? "hot" : ""}" title="NVMe">NVMe ${Math.round(s.temp.nvme)}°</span>` : ""}</div>
+      <div class="bar"><i class="${memPct >= 85 ? "hi" : ""}" style="width:${memPct}%"></i></div>
+      <div class="pkl ${fresh("srv_ram")}">Pic ${pkv("srv_ram", (v) => Math.round(v) + " %")}</div></div>
+    <div class="sv"><div class="hd">Réseau</div>
+      <div class="sub">↓ <em>${rate(s.net.down)}</em> &nbsp; ↑ <em>${rate(s.net.up)}</em></div>
+      ${spark([d.hist.srv_net_down, d.hist.srv_net_up], ["#8ec5ff", "#ff9fd0"])}
+      <div class="pkl ${fresh("srv_net_down")}">Pic ↓ ${pkv("srv_net_down", rate)}</div></div>
+    <div class="sv wide">${fsRow}<span class="sep"></span>
+      <div class="dk"><b>${dk.running ?? "–"}/${dk.total ?? "–"}</b> conteneurs ${top}</div></div>`;
+}
+
+/* ---- ventilateurs : rotation pilotée par la vitesse réelle (affichée au 1/25e pour rester lisible) ---- */
+const FAN_SCALE = 1 / 25;
+const fanState = {};
+const BLADES = [0, 72, 144, 216, 288].map((a) => `<path transform="rotate(${a} 12 12)" d="M12 12C10.9 8.6 11.7 4.7 14.5 3.5c1.7-.7 2.8.8 1.9 2.4C15.3 8 13.6 10.4 12 12z"/>`).join("");
+function fanSvg(key) {
+  const a = fanState[key]?.a || 0;
+  return `<svg viewBox="0 0 24 24" style="transform:rotate(${a}deg)"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-opacity=".3"/><g fill="currentColor" fill-opacity=".85">${BLADES}</g><circle cx="12" cy="12" r="2.3" fill="currentColor"/></svg>`;
+}
+const FAN_COUNT = SYS.fanCount; // ventilateurs physiques branchés sur la même sonde
+const FAN_MAX = SYS.fanMax;     // vitesse max en tr/min pour afficher le % du pic
+function fanBadge(group, fans, pk) {
+  let fl = (fans || []).filter((f) => f.group === group);
+  if (fl.length === 1 && FAN_COUNT[group] > 1) fl = Array.from({ length: FAN_COUNT[group] }, () => fl[0]);
+  if (!fl.length) return group === "cpu" ? `<span class="fanb off">${fanSvg("x")}<span>Ventilo CPU : à cocher dans HWiNFO</span></span>` : "";
+  const avg = fl.reduce((t, f) => t + f.rpm, 0) / fl.length;
+  const p = pk[group + "_fan"];
+  return `<span class="fanb ${avg > 2000 ? "fast" : ""}"><span class="fw">${fl.map((f, i) => `<span data-fan="${group}-${i}" data-rpm="${f.rpm}" title="${esc(f.label)} · ${Math.round(f.rpm)} tr/min">${fanSvg(group + "-" + i)}</span>`).join("")}</span>
+    <span class="rv"><em>${avg < 1 ? "Arrêt" : Math.round(avg) + " tr/min"}</em>${p ? `<small>pic ${Math.round(p.v)}${fanPct(group, p.v, pk)}</small>` : ""}</span></span>`;
+}
+function fanPct(group, v, pk) {
+  if (group === "gpu" && pk.gpu_fan_pct) return ` · ${Math.round(pk.gpu_fan_pct.v)} %`;
+  return FAN_MAX[group] ? ` · ${Math.round((v / FAN_MAX[group]) * 100)} %` : "";
+}
+
+/* ---- pompe AIO : tête de pompe avec turbine et liquide qui circule, synchronisés sur les tr/min réels ---- */
+const PUMP_R = 13, PUMP_C = 2 * Math.PI * PUMP_R;
+const VANES = [0, 60, 120, 180, 240, 300].map((a) => `<path transform="rotate(${a} 20 26)" d="M20 26c-.6-3 .4-6.2 3-7.6"/>`).join("");
+function pumpSvg(key, fail) {
+  const a = fanState[key]?.a || 0;
+  const liq = fail ? "#ff8f8f" : "#7fd8ff";
+  return `<svg viewBox="0 0 40 44">
+    <defs><radialGradient id="pl-${key}" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="${liq}" stop-opacity=".55"/><stop offset="1" stop-color="#2a6cff" stop-opacity=".15"/></radialGradient></defs>
+    <rect x="11" y="0" width="5" height="8" rx="1.5" fill="rgba(255,255,255,.18)"/><rect x="24" y="0" width="5" height="8" rx="1.5" fill="rgba(255,255,255,.18)"/>
+    <rect x="3" y="7" width="34" height="36" rx="11" fill="rgba(10,16,34,.6)" stroke="rgba(255,255,255,.22)"/>
+    <circle cx="20" cy="26" r="15" fill="url(#pl-${key})"/>
+    <circle class="flow" cx="20" cy="26" r="${PUMP_R}" fill="none" stroke="${liq}" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 4.8" stroke-opacity=".8" style="stroke-dashoffset:${(-a / 360) * PUMP_C}"/>
+    <g class="imp" transform="rotate(${a} 20 26)" fill="none" stroke="${liq}" stroke-width="1.8" stroke-linecap="round">${VANES}</g>
+    <circle cx="20" cy="26" r="2.4" fill="${liq}"/>
+  </svg>`;
+}
+function pumpBadge(fans, pk) {
+  const pl = (fans || []).filter((f) => f.group === "pump");
+  if (!pl.length) return "";
+  const f = pl[0], fail = f.rpm < 500, p = pk.pump_fan;
+  return `<span class="pumpb ${fail ? "fail" : ""}"><span data-fan="pump-0" data-kind="pump" data-rpm="${f.rpm}" title="${esc(f.label)} · ${Math.round(f.rpm)} tr/min">${pumpSvg("pump-0", fail)}</span>
+    <span class="rv"><span>Pompe</span><em>${fail ? "Arrêt !" : Math.round(f.rpm) + " tr/min"}</em>${p ? `<small>pic ${Math.round(p.v)}${fanPct("pump", p.v, pk)}</small>` : ""}</span></span>`;
+}
+
+let fanLast = performance.now();
+function fanStep(now) {
+  const dt = Math.min((now - fanLast) / 1000, 5); fanLast = now; // pas de plafond serré : l'angle reste juste même à faible FPS
+  document.querySelectorAll("[data-fan]").forEach((el) => {
+    const k = el.dataset.fan, target = +el.dataset.rpm || 0;
+    const st = (fanState[k] ||= { a: (+k.split("-")[1] || 0) * 37, r: target }); // léger déphasage entre ventilos
+    st.r += (target - st.r) * Math.min(1, dt * 1.5);           // accélère / ralentit en douceur
+    st.a = (st.a + (st.r * FAN_SCALE / 60) * 360 * dt) % 360;
+    if (el.dataset.kind === "pump") {
+      el.querySelector(".imp")?.setAttribute("transform", `rotate(${st.a} 20 26)`);
+      const fl = el.querySelector(".flow"); if (fl) fl.style.strokeDashoffset = (-st.a / 360) * PUMP_C;
+    } else el.firstElementChild.style.transform = `rotate(${st.a}deg)`;
+  });
+}
+function fanFrame(now) { fanStep(now); requestAnimationFrame(fanFrame); }
+requestAnimationFrame(fanFrame);
+// relais si le navigateur suspend requestAnimationFrame (fenêtre masquée, économie d'énergie…)
+setInterval(() => { const now = performance.now(); if (now - fanLast > 150) fanStep(now); }, 50);
+
+/* ================= en cours de lecture (PC via sysmon + lecteurs Home Assistant) ================= */
+let pcMedia = null, npPick = null, npKey = "";
+function npSources() {
+  const out = [];
+  if (pcMedia?.title) {
+    const m = pcMedia;
+    out.push({ key: "pc", label: "PC" + (m.app ? " · " + m.app : ""), title: m.title, sub: [m.artist, m.album].filter(Boolean).join(" · "),
+      playing: m.playing, dur: m.dur, pos0: m.pos, t0: m.upd * 1000, art: m.art ? `${SYS_URL}/media/art?h=${m.art}` : null });
+  }
+  for (const p of Object.values(S)) {
+    if (!p.entity_id.startsWith("media_player.") || E.hiddenMedia.includes(p.entity_id)) continue;
+    const a = p.attributes;
+    if (!["playing", "paused"].includes(p.state) || !(a.media_title || a.app_name)) continue;
+    out.push({ key: p.entity_id, label: a.friendly_name, title: a.media_title || a.app_name, sub: [a.media_artist || a.media_series_title, a.media_album_name].filter(Boolean).join(" · "),
+      playing: p.state === "playing", dur: a.media_duration || 0, pos0: a.media_position || 0, t0: Date.parse(a.media_position_updated_at || "") || Date.now(),
+      art: a.entity_picture ? cfg.url + a.entity_picture : null, vol: a.volume_level });
+  }
+  return out.sort((x, y) => y.playing - x.playing);
+}
+const mmss = (t) => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
+function npPos(x) { return Math.min(x.dur || Infinity, x.pos0 + (x.playing ? (Date.now() - x.t0) / 1000 : 0)); }
+function renderNow() {
+  const list = npSources();
+  const cur = list.find((x) => x.key === npPick) || list[0];
+  const key = JSON.stringify(list.map((x) => [x.key, x.title, x.sub, x.playing, x.art, x.vol, Math.round(x.pos0)])) + "|" + cur?.key;
+  if (key === npKey) return tickNow(cur);
+  npKey = key;
+  const head = `<div class="title">${icon("music")}En cours<span class="sp"></span><span class="meta">${cur ? esc(cur.label) + (cur.playing ? `<span class="eq"><i></i><i></i><i></i></span>` : " · en pause") : ""}</span></div>`;
+  if (!cur) { $("c-now").innerHTML = head + `<div class="np idle">${icon("music")}<div>Rien en lecture</div></div>`; return; }
+  const isHa = cur.key !== "pc";
+  $("c-now").innerHTML = `<div class="bg" style="${cur.art ? `background-image:url('${cur.art}')` : "opacity:0"}"></div>${head}
+    <div class="np">
+      <div class="cover" style="${cur.art ? `background-image:url('${cur.art}')` : ""}">${cur.art ? "" : icon("music")}</div>
+      <div class="txt"><div class="tt" title="${esc(cur.title)}">${esc(cur.title)}</div><div class="ar">${esc(cur.sub || " ")}</div></div>
+      ${cur.dur ? `<div class="prog"><span id="np-p">${mmss(npPos(cur))}</span><span class="bar"><i id="np-b" style="width:${(npPos(cur) / cur.dur) * 100}%"></i></span><span>${mmss(cur.dur)}</span></div>` : ""}
+      <div class="ctl2">
+        ${isHa && cur.vol != null ? `<button data-svc="media_player.volume_down" data-e="${cur.key}">${icon("vol-down")}</button>` : ""}
+        <button data-np="prev" data-k="${cur.key}">${icon("prev")}</button>
+        <button class="pp" data-np="toggle" data-k="${cur.key}">${icon(cur.playing ? "pause" : "play")}</button>
+        <button data-np="next" data-k="${cur.key}">${icon("next")}</button>
+        ${isHa && cur.vol != null ? `<button data-svc="media_player.volume_up" data-e="${cur.key}">${icon("vol-up")}</button>` : ""}
+      </div>
+      ${list.length > 1 ? `<div class="srcs">${list.map((x) => `<button class="${x.key === cur.key ? "on" : ""}" data-npsrc="${x.key}">${esc(x.label)}</button>`).join("")}</div>` : ""}
+    </div>`;
+}
+function tickNow(cur) {
+  if (!cur || !cur.dur) return;
+  const p = $("np-p"), b = $("np-b"); if (!p || !b) return;
+  p.textContent = mmss(npPos(cur)); b.style.width = (npPos(cur) / cur.dur) * 100 + "%";
+}
+setInterval(() => { if (!interacting) renderNow(); }, 1000);
+async function npCmd(cmd, k) {
+  if (k === "pc") {
+    try { await fetch(`${SYS_URL}/media/${cmd}`, { method: "POST" }); } catch { toast("Contrôle média du PC indisponible"); }
+    pollSys();
+  } else call("media_player", { toggle: "media_play_pause", next: "media_next_track", prev: "media_previous_track" }[cmd], { entity_id: k });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-np]"); if (b) { npCmd(b.dataset.np, b.dataset.k); return; }
+  const s = e.target.closest("[data-npsrc]"); if (s) { npPick = s.dataset.npsrc; npKey = ""; renderNow(); }
+});
+
+/* ---- caméras solaires : rien ne tourne en continu ; photo ou direct seulement à la demande ---- */
+const LIVE_SECS = 60;
+const isEufy = (id) => E.cameras.some((c) => c[0] === id && c[3] === "eufy"); // caméras sur batterie : réveil/arrêt explicites
+let live = null;
+const camWaking = {};
+function camStreamUrl(id) {
+  const pic = attr(id, "entity_picture"); if (!pic) return "";
+  return cfg.url + pic.replace("/api/camera_proxy/", "/api/camera_proxy_stream/") + "&t=" + Date.now();
+}
+// photo = mini-direct : réveil, première image reçue, arrêt immédiat (l'intégration ne capture qu'en direct)
+const imgOk = (u) => new Promise((r) => { const im = new Image(); im.onload = () => r(true); im.onerror = () => r(false); im.src = u; });
+async function camSnap(id) {
+  if (live?.id === id) { camTick++; renderCams(true); toast("Image du direct gardée en miniature"); return; }
+  if (!isEufy(id)) { camTick++; renderCams(true); toast("Miniature actualisée"); return; }
+  if (camWaking[id]) return;
+  toast("Photo : réveil de la caméra…");
+  camWaking[id] = true; renderCams(true);
+  let ok = false;
+  try {
+    await call("eufy_security", "start_p2p_livestream", { entity_id: id });
+    for (let i = 0; i < 15 && !ok; i++) {
+      await new Promise((r) => setTimeout(r, 1000));
+      const pic = attr(id, "entity_picture");
+      if (i >= 4 && pic) ok = await imgOk(cfg.url + pic + "&snap=" + Date.now());
+    }
+  } finally {
+    await call("eufy_security", "stop_p2p_livestream", { entity_id: id });   // toujours couper, même en cas d'erreur
+    delete camWaking[id]; camTick++; renderCams(true);
+  }
+  toast(ok ? "Photo prise" : "Pas d'image reçue, réessaie");
+}
+async function liveStart(id, name) {
+  if (live) await liveStop();
+  live = { id, until: Date.now() + LIVE_SECS * 1000 };
+  $("live-name").textContent = name + " · direct";
+  $("live-vid").innerHTML = `<div>Réveil de la caméra…</div>`;
+  $("live").classList.add("show");
+  live.timer = setInterval(liveTick, 500); liveTick();
+  if (isEufy(id)) await call("eufy_security", "start_p2p_livestream", { entity_id: id });
+  setTimeout(() => { if (live?.id === id) liveImg(); }, isEufy(id) ? 2500 : 0);
+}
+// vidéo HLS de Home Assistant (lecture native), sinon image animée MJPEG
+async function liveImg() {
+  const v = $("live-vid"), id = live.id;
+  v.innerHTML = `<div>Connexion au flux…</div>`;
+  const vid = document.createElement("video");
+  if (vid.canPlayType("application/vnd.apple.mpegurl")) {
+    const r = await send({ type: "camera/stream", entity_id: id });
+    if (r.success && live?.id === id) {
+      Object.assign(vid, { muted: true, autoplay: true, playsInline: true, src: cfg.url + r.result.url });
+      vid.onplaying = () => { if (v.firstChild?.nodeName === "DIV") v.firstChild.textContent = ""; };
+      vid.onerror = () => { if (live?.id === id) liveMjpeg(); };
+      v.appendChild(vid); vid.play().catch(() => {});
+      setTimeout(() => { if (live?.id === id && vid.isConnected && vid.readyState < 2) liveMjpeg(); }, 6000); // H.265 souvent illisible : repli rapide
+      return;
+    }
+  }
+  liveMjpeg();
+}
+function liveMjpeg() {
+  const v = $("live-vid");
+  v.innerHTML = `<div>Connexion au flux…</div><img alt="">`;
+  const img = v.querySelector("img"); let tries = 0;
+  img.onload = () => { if (v.firstChild?.nodeName === "DIV") v.firstChild.textContent = ""; };
+  img.onerror = () => {
+    if (!live) return;
+    if (++tries < 6) setTimeout(() => { if (live) img.src = camStreamUrl(live.id); }, 2000);
+    else v.firstChild.textContent = "Flux indisponible";
+  };
+  img.src = camStreamUrl(live.id);
+}
+function liveTick() {
+  if (!live) return;
+  const left = Math.ceil((live.until - Date.now()) / 1000);
+  if (left <= 0) { liveStop(); return; }
+  $("live-cd").textContent = `Arrêt automatique dans ${mmss(left)}`;
+}
+async function liveStop() {
+  if (!live) return;
+  const { id, timer } = live; live = null; clearInterval(timer);
+  $("live").classList.remove("show");
+  $("live-vid").innerHTML = "";                       // coupe la connexion au flux
+  if (isEufy(id)) await call("eufy_security", "stop_p2p_livestream", { entity_id: id });
+  setTimeout(() => { camTick++; renderCams(true); }, 2500); // la dernière image du direct devient la miniature
+}
+addEventListener("beforeunload", () => { if (live && isEufy(live.id)) ws?.send(JSON.stringify({ id: nextId++, type: "call_service", domain: "eufy_security", service: "stop_p2p_livestream", service_data: { entity_id: live.id } })); });
+document.addEventListener("click", (e) => {
+  const sn = e.target.closest("[data-snap]"); if (sn) { camSnap(sn.dataset.snap); return; }
+  const lc = e.target.closest("[data-live-cam]"); if (lc) { liveStart(lc.dataset.liveCam, lc.dataset.name); return; }
+  const lv = e.target.closest("[data-live]");
+  if (lv) {
+    const a = lv.dataset.live;
+    if (a === "stop") liveStop(); else if (a === "more" && live) { live.until += 30000; liveTick(); } else if (a === "snap" && live) camSnap(live.id);
+    return;
+  }
+  if (e.target.id === "live") liveStop();
+});
+
+let sysFail = 0;
+async function pollSys() {
+  let d;
+  try {
+    const r = await fetch(SYS_URL + "/stats", { cache: "no-store" });
+    d = await r.json(); sysFail = 0;
+  } catch {
+    if (++sysFail === 3) {
+      $("sys-title").innerHTML = `${icon("bolt")}Système`;
+      $("sys").innerHTML = `<div class="sysoff">Service de mesures arrêté : lance « sysmon.py » (voir le README).</div>`;
+      $("srv-title").innerHTML = `${icon("home")}Serveur`; $("srv").innerHTML = `<div class="srvoff">Service de mesures arrêté.</div>`;
+    }
+    return;
+  }
+  pcMedia = d.pc_media || null;
+  if (interacting) return;
+  renderSrv(d); renderNow();
+  const { cpu, gpu, ram, disk, net, hist: h, peaks: pk } = d;
+  const up = d.uptime, upTxt = `${Math.floor(up / 86400) ? Math.floor(up / 86400) + " j " : ""}${Math.floor((up % 86400) / 3600)} h ${Math.floor((up % 3600) / 60)} min`;
+  $("sys-title").innerHTML = `${icon("bolt")}Système<span class="sp"></span><span class="meta">Allumé depuis ${upTxt} · pics depuis ${hhmm(d.peaks_since)}</span><button class="rst" data-reset="1">Remettre les pics à zéro</button>`;
+  const vramPct = gpu.vram_total ? (gpu.vram_used / gpu.vram_total) * 100 : 0;
+  const drives = (disk.drives || []).map((x) => `<div><i class="a ${x.act > 3 ? "on" : ""}"></i><span>${esc(x.mount)}</span><span class="b"><i class="${x.pct >= 90 ? "hi" : ""}" style="width:${x.pct}%"></i></span><span class="p">${Math.round(x.pct)}%</span></div>`).join("");
+  const hot = (t, lim) => (t != null && t >= lim ? "hot" : "");
+  $("sys").innerHTML = `
+    <div class="sx">
+      <div class="hd">CPU<span class="nm">${esc((cpu.name || "").replace(/\(R\)|\(TM\)|\s+\d+-Core Processor/g, ""))}</span></div>
+      <div class="cool">${fanBadge("cpu", d.fans, pk)}${pumpBadge(d.fans, pk)}</div>
+      <div class="split">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="big"><b>${Math.round(cpu.load)}<small>%</small></b>${cpu.temp != null ? `<span class="t ${hot(cpu.temp, 80)}">${Math.round(cpu.temp)}°</span>` : ""}</div>
+          ${pgauge(cpu.power, pk.cpu_power, TDP.cpu)}
+        </div>
+        <div><div class="cores">${(cpu.cores || []).map((c) => `<i><b style="height:${c}%"></b></i>`).join("")}</div>${spark([h.cpu], ["#b9a2ff"], 100, pk.cpu?.v)}</div>
+      </div>
+      <div class="pks">${pkc("Pic usage", pk.cpu, fPct)}${pkc("Pic temp.", pk.cpu_temp, fDeg)}${pkc("Pic puissance", pk.cpu_power, fW, TDP.cpu)}</div>
+    </div>
+    <div class="sx">
+      <div class="hd">GPU<span class="nm">${esc((gpu.name || "").replace("NVIDIA GeForce ", ""))}</span></div>
+      <div class="split">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="big"><b>${Math.round(gpu.load ?? 0)}<small>%</small></b><span class="t ${hot(gpu.temp, 80)}">${gpu.temp != null ? Math.round(gpu.temp) + "°" : ""}</span>${fanBadge("gpu", d.fans, pk)}</div>
+          ${pgauge(gpu.power, pk.gpu_power, TDP.gpu)}
+        </div>
+        <div class="gpur">
+          <div class="stats"><span><em>${((gpu.clock ?? 0) / 1000).toFixed(2)}</em> GHz${gpu.mem_clock ? ` · mém. <em>${Math.round(gpu.mem_clock)}</em> MHz` : ""}</span>
+            <span>VRAM <em>${((gpu.vram_used ?? 0) / 1024).toFixed(1)}</em>/${((gpu.vram_total ?? 0) / 1024).toFixed(0)} Go</span>
+            ${gpu.hv_volt ? `<span>12VHPWR <em>${gpu.hv_volt.toFixed(2)}</em> V · <em>${Math.round(gpu.hv_power ?? 0)}</em> W</span>` : ""}</div>
+          ${spark([h.gpu], ["#7fe3b8"], 100, pk.gpu?.v)}
+        </div>
+      </div>
+      <div class="pks">${pkc("Pic usage", pk.gpu, fPct)}${pkc("Pic temp.", pk.gpu_temp, fDeg)}${pkc("Pic puissance", pk.gpu_power, fW, TDP.gpu)}${pkc("Pic VRAM", pk.vram, fPct)}</div>
+    </div>
+    <div class="sx">
+      <div class="hd">Mémoire</div>
+      ${ring(ram.pct, ram.pct > 85 ? "#ffd27f" : "#8ec5ff")}
+      <div class="stats" style="justify-content:center"><span><em>${(ram.used / GB).toFixed(1)}</em> / ${Math.round(ram.total / GB)} Go</span></div>
+      <div class="pks">${pkc("Pic RAM", pk.ram, fPct)}</div>
+    </div>
+    <div class="sx">
+      <div class="hd">Disques</div>
+      <div class="big"><span class="t">↓ ${rate(disk.read)}</span><span class="t">↑ ${rate(disk.write)}</span></div>
+      <div class="drv">${drives}</div>
+      <div class="pks">${pkc("Pic lecture", pk.disk_r, rateParts)}${pkc("Pic écriture", pk.disk_w, rateParts)}</div>
+    </div>
+    <div class="sx">
+      <div class="hd">Réseau</div>
+      <div class="big"><span class="t">↓ ${rate(net.down)}</span><span class="t" style="color:var(--muted)">↑ ${rate(net.up)}</span></div>
+      ${spark([h.net_down, h.net_up], ["#8ec5ff", "#ff9fd0"])}
+      <div class="pks">${pkc("Pic ↓", pk.net_down, rateParts)}${pkc("Pic ↑", pk.net_up, rateParts)}</div>
+    </div>`;
+}
+document.addEventListener("click", async (e) => {
+  if (!e.target.closest("[data-reset]")) return;
+  try { await fetch(SYS_URL + "/reset-peaks", { method: "POST" }); toast("Pics remis à zéro"); pollSys(); } catch { toast("Service de mesures injoignable"); }
+});
+setInterval(pollSys, 1500); pollSys();
+
+/* ================= horloge & caméras ================= */
+function tick() {
+  const d = new Date(), h = d.getHours();
+  $("time").innerHTML = `${String(h).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}<span class="sec">${String(d.getSeconds()).padStart(2, "0")}</span>`;
+  $("date").textContent = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  $("greet").textContent = h < 5 ? "Bonne nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir";
+}
+let camTick = 0;
+setInterval(() => { camTick++; if (!interacting) renderCams(); }, 30000);
+setInterval(tick, 1000); tick();
+connect();
+</script>
+</body>
+</html>

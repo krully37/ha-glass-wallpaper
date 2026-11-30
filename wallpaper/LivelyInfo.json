@@ -1,0 +1,11 @@
+{
+  "AppVersion": "2.2.1.0",
+  "Title": "Maison - verre dépoli",
+  "Desc": "Widgets Home Assistant interactifs + mesures du PC",
+  "Author": "",
+  "License": "MIT",
+  "Contact": "",
+  "Type": 1,
+  "Arguments": null,
+  "FileName": "index.html"
+}

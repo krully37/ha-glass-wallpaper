@@ -1,0 +1,6 @@
+psutil>=5.9
+# lecture en cours sur le PC (Spotify, navigateur…) : optionnel
+winrt-runtime
+winrt-Windows.Media.Control
+winrt-Windows.Storage.Streams
+winrt-Windows.Foundation

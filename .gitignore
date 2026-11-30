@@ -1,0 +1,5 @@
+# contient le token Home Assistant : ne jamais publier
+wallpaper/config.js
+sysmon/sysmon.config.json
+__pycache__/
+*.pyc
