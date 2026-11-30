@@ -10,11 +10,12 @@
   --stroke:rgba(255,255,255,.13); --stroke-hi:rgba(255,255,255,.22);
   --chip:rgba(255,255,255,.07); --chip-hi:rgba(255,255,255,.14);
   --warm:#ffd27f; --cool:#8ec5ff; --ok:#7fe3b8; --bad:#ff8f8f; --violet:#b9a2ff;
-  --r:28px;
+  --r:28px; --bg:#090c1a; --blur:30px; --ga1:.105; --ga2:.035;
+  --b1:rgba(88,86,214,.55); --b2:rgba(46,144,210,.45); --b3:rgba(190,82,160,.32); --b4:rgba(40,190,170,.25);
 }
 *{box-sizing:border-box}
 html,body{margin:0;width:100vw;height:100vh;overflow:hidden}
-body{background:#090c1a;color:var(--text);
+body{background:var(--bg);color:var(--text);
   font-family:"Segoe UI Variable Display","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
   -webkit-font-smoothing:antialiased;user-select:none;cursor:default}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
@@ -23,10 +24,10 @@ svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.7;stroke
 /* ---------- fond ---------- */
 .bg{position:fixed;inset:0;overflow:hidden;z-index:0}
 .blob{position:absolute;border-radius:50%;will-change:transform}
-.b1{width:1500px;height:1500px;left:-300px;top:-600px;background:radial-gradient(circle,rgba(88,86,214,.55),transparent 62%);animation:d1 70s ease-in-out infinite alternate}
-.b2{width:1300px;height:1300px;right:-350px;top:-400px;background:radial-gradient(circle,rgba(46,144,210,.45),transparent 62%);animation:d2 85s ease-in-out infinite alternate}
-.b3{width:1200px;height:1200px;left:700px;top:500px;background:radial-gradient(circle,rgba(190,82,160,.32),transparent 62%);animation:d3 95s ease-in-out infinite alternate}
-.b4{width:900px;height:900px;left:-200px;bottom:-500px;background:radial-gradient(circle,rgba(40,190,170,.25),transparent 62%);animation:d2 110s ease-in-out infinite alternate-reverse}
+.b1{width:1500px;height:1500px;left:-300px;top:-600px;background:radial-gradient(circle,var(--b1),transparent 62%);animation:d1 70s ease-in-out infinite alternate}
+.b2{width:1300px;height:1300px;right:-350px;top:-400px;background:radial-gradient(circle,var(--b2),transparent 62%);animation:d2 85s ease-in-out infinite alternate}
+.b3{width:1200px;height:1200px;left:700px;top:500px;background:radial-gradient(circle,var(--b3),transparent 62%);animation:d3 95s ease-in-out infinite alternate}
+.b4{width:900px;height:900px;left:-200px;bottom:-500px;background:radial-gradient(circle,var(--b4),transparent 62%);animation:d2 110s ease-in-out infinite alternate-reverse}
 @keyframes d1{to{transform:translate(380px,160px) scale(1.12)}}
 @keyframes d2{to{transform:translate(-320px,220px) scale(.92)}}
 @keyframes d3{to{transform:translate(-260px,-180px) scale(1.15)}}
@@ -34,12 +35,14 @@ svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.7;stroke
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 
 /* ---------- grille ---------- */
-.wrap{position:relative;z-index:2;margin:36px 60px;height:calc(100vh - 72px);align-content:stretch;display:grid;grid-template-columns:repeat(24,1fr);gap:20px;align-items:stretch}
+.wrap{position:absolute;z-index:2;left:60px;top:36px;width:calc(100vw - 120px);height:calc(100vh - 72px);transform-origin:0 0;align-content:stretch;display:grid;grid-template-columns:repeat(24,1fr);gap:20px;align-items:stretch}
 .card{position:relative;border-radius:var(--r);padding:26px 28px;
-  background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035));
+  background:linear-gradient(145deg,rgba(255,255,255,var(--ga1)),rgba(255,255,255,var(--ga2)));
   border:1px solid var(--stroke);
   box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.13);
-  backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%)}
+  backdrop-filter:blur(var(--blur)) saturate(150%);-webkit-backdrop-filter:blur(var(--blur)) saturate(150%)}
+body.still .blob{animation:none}
+body.nograin .grain{display:none}
 .col{display:flex;flex-direction:column}
 .s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s10{grid-column:span 10}.s24{grid-column:span 24}
 .row2{display:contents}
@@ -347,7 +350,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height
 </div></div>
 
 <main class="wrap">
-  <section class="card s10 hero">
+  <section class="card s10 hero" id="c-hero">
     <div class="clock">
       <div class="greet" id="greet"></div>
       <div class="time" id="time"></div>
@@ -357,7 +360,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height
     <div class="wx" id="wx"></div>
   </section>
 
-  <section class="card s7 col"><div class="title"><svg class="i"><use href="#i-home"/></svg>Maison<span class="sp"></span><span class="meta" id="presence"></span></div><div class="home" id="home"></div></section>
+  <section class="card s7 col" id="c-home"><div class="title"><svg class="i"><use href="#i-home"/></svg>Maison<span class="sp"></span><span class="meta" id="presence"></span></div><div class="home" id="home"></div></section>
 
   <section class="card s7 col" id="c-srv"><div class="title" id="srv-title"></div><div class="srv" id="srv"></div></section>
 
@@ -367,7 +370,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height
   <section class="card s5 col now" id="c-now"></section>
   <section class="card s4 col" id="c-media"><div class="title" id="media-title"></div><div class="mlist" id="mlist"></div><div class="cams" id="cams"></div></section>
 
-  <section class="card s24 col"><div class="title" id="sys-title"></div><div class="sys" id="sys"></div></section>
+  <section class="card s24 col" id="c-sys"><div class="title" id="sys-title"></div><div class="sys" id="sys"></div></section>
 </main>
 
 <svg width="0" height="0" style="position:absolute">
@@ -432,6 +435,47 @@ const st = (id) => S[id];
 const isOn = (id) => st(id)?.state === "on";
 const attr = (id, k) => st(id)?.attributes?.[k];
 const fmtT = (v) => (v == null || isNaN(v) ? "–" : (Math.round(v * 10) / 10).toLocaleString("fr-FR"));
+
+/* ================= personnalisation : thème, disposition, taille ================= */
+const THEME = Object.assign({
+  accent: "#ffd27f", cool: "#8ec5ff", ok: "#7fe3b8", bad: "#ff8f8f", background: "#090c1a",
+  blobs: ["rgba(88,86,214,.55)", "rgba(46,144,210,.45)", "rgba(190,82,160,.32)", "rgba(40,190,170,.25)"],
+  glass: 1, blur: 30, radius: 28, animate: true, grain: true,
+}, cfg.theme);
+(() => {
+  const r = document.documentElement.style, T = THEME;
+  r.setProperty("--warm", T.accent); r.setProperty("--cool", T.cool); r.setProperty("--ok", T.ok); r.setProperty("--bad", T.bad);
+  r.setProperty("--bg", T.background); r.setProperty("--blur", T.blur + "px"); r.setProperty("--r", T.radius + "px");
+  r.setProperty("--ga1", (0.105 * T.glass).toFixed(3)); r.setProperty("--ga2", (0.035 * T.glass).toFixed(3));
+  (T.blobs || []).slice(0, 4).forEach((c, i) => r.setProperty("--b" + (i + 1), c));
+  document.body.classList.toggle("still", !T.animate);
+  document.body.classList.toggle("nograin", !T.grain);
+})();
+
+// disposition : [carte, largeur sur 24 colonnes] dans l'ordre d'affichage ; une carte absente est masquée
+const CARDS = { hero: "c-hero", home: "c-home", server: "c-srv", lights: "c-lights", covers: "c-covers", climate: "c-climate", now: "c-now", media: "c-media", system: "c-sys" };
+const LAYOUT = cfg.layout || [["hero", 10], ["home", 7], ["server", 7], ["lights", 4], ["covers", 6], ["climate", 5], ["now", 5], ["media", 4], ["system", 24]];
+(() => {
+  const wrap = document.querySelector(".wrap"), shown = new Set();
+  for (const [name, span] of LAYOUT) {
+    const el = $(CARDS[name]); if (!el) continue;
+    el.className = el.className.replace(/\bs\d+\b/g, "").trim();
+    el.style.gridColumn = `span ${Math.max(1, Math.min(24, span || 6))}`;
+    wrap.appendChild(el); shown.add(el);
+  }
+  for (const id of Object.values(CARDS)) if (!shown.has($(id))) $(id).style.display = "none";
+})();
+
+// taille : tout est dessiné pour 1440 px de haut puis mis à l'échelle (1080p, 4K, ultra-large…)
+function fitScreen() {
+  const W = innerWidth, H = innerHeight;
+  let k = cfg.scale && cfg.scale !== "auto" ? +cfg.scale : Math.min(H / 1440, W / 2200);
+  k *= cfg.size || 1;
+  const wrap = document.querySelector(".wrap");
+  Object.assign(wrap.style, { left: 60 * k + "px", top: 36 * k + "px", width: W / k - 120 + "px", height: H / k - 72 + "px", transform: `scale(${k})` });
+}
+addEventListener("resize", fitScreen); fitScreen();
+
 
 const WX = {
   "clear-night": ["moon", "Nuit claire"], cloudy: ["cloud", "Nuageux"], exceptional: ["bolt", "Exceptionnel"],
@@ -1061,7 +1105,7 @@ async function pollSys() {
       <div class="pks">${pkc("Pic usage", pk.cpu, fPct)}${pkc("Pic temp.", pk.cpu_temp, fDeg)}${pkc("Pic puissance", pk.cpu_power, fW, TDP.cpu)}</div>
     </div>
     <div class="sx">
-      <div class="hd">GPU<span class="nm">${esc((gpu.name || "").replace("NVIDIA GeForce ", ""))}</span></div>
+      <div class="hd">GPU<span class="nm">${esc((gpu.name || "").replace(/NVIDIA GeForce |AMD |Intel\(R\) /g, ""))}</span></div>
       <div class="split">
         <div style="display:flex;flex-direction:column;gap:10px">
           <div class="big"><b>${Math.round(gpu.load ?? 0)}<small>%</small></b><span class="t ${hot(gpu.temp, 80)}">${gpu.temp != null ? Math.round(gpu.temp) + "°" : ""}</span>${fanBadge("gpu", d.fans, pk)}</div>
@@ -1069,7 +1113,7 @@ async function pollSys() {
         </div>
         <div class="gpur">
           <div class="stats"><span><em>${((gpu.clock ?? 0) / 1000).toFixed(2)}</em> GHz${gpu.mem_clock ? ` · mém. <em>${Math.round(gpu.mem_clock)}</em> MHz` : ""}</span>
-            <span>VRAM <em>${((gpu.vram_used ?? 0) / 1024).toFixed(1)}</em>/${((gpu.vram_total ?? 0) / 1024).toFixed(0)} Go</span>
+            ${gpu.vram_total ? `<span>VRAM <em>${((gpu.vram_used ?? 0) / 1024).toFixed(1)}</em>/${(gpu.vram_total / 1024).toFixed(0)} Go</span>` : gpu.vram_used ? `<span>VRAM <em>${(gpu.vram_used / 1024).toFixed(1)}</em> Go</span>` : ""}
             ${gpu.hv_volt ? `<span>12VHPWR <em>${gpu.hv_volt.toFixed(2)}</em> V · <em>${Math.round(gpu.hv_power ?? 0)}</em> W</span>` : ""}</div>
           ${spark([h.gpu], ["#7fe3b8"], 100, pk.gpu?.v)}
         </div>

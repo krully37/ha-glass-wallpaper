@@ -6,5 +6,9 @@
       { "path": "/", "label": "Système" },
       { "path": "/mnt/data", "label": "Données" }
     ]
+  },
+  "hwinfo": {
+    "cpu_temp": "Tctl|Tdie|CPU Package",
+    "cpu_power": "CPU Package Power|CPU PPT"
   }
 }

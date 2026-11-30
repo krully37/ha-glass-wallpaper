@@ -59,6 +59,36 @@ window.HA_CONFIG = {
     hiddenMedia: [],
   },
 
+  // ---------- Disposition ----------
+  // [carte, largeur] dans l'ordre d'affichage. La grille fait 24 colonnes : chaque rangée doit totaliser 24.
+  // Cartes : hero (heure + météo), home (maison), server, lights, covers, climate, now (en cours), media, system.
+  // Retire une ligne pour masquer la carte. Exemple sans serveur : ["hero", 12], ["home", 12], …
+  layout: [
+    ["hero", 10], ["home", 7], ["server", 7],
+    ["lights", 4], ["covers", 6], ["climate", 5], ["now", 5], ["media", 4],
+    ["system", 24],
+  ],
+
+  // ---------- Taille ----------
+  // Le fond est dessiné pour 1440 px de haut et s'adapte tout seul (1080p, 4K, ultra-large).
+  size: 1,          // 1.1 = tout 10 % plus grand, 0.9 = plus petit
+  scale: "auto",    // ou un nombre fixe (ex. 0.75) pour forcer l'échelle
+
+  // ---------- Thème ----------
+  theme: {
+    accent: "#ffd27f",       // couleur chaude (lumières allumées, pics, consignes…)
+    cool: "#8ec5ff",         // couleur froide (volets, réseau, CPU…)
+    ok: "#7fe3b8",           // vert (lecture, alarme armée)
+    bad: "#ff8f8f",          // rouge (alertes)
+    background: "#090c1a",   // fond derrière les taches de couleur
+    blobs: ["rgba(88,86,214,.55)", "rgba(46,144,210,.45)", "rgba(190,82,160,.32)", "rgba(40,190,170,.25)"], // 4 taches animées
+    glass: 1,                // opacité des cartes (0.5 = plus transparent, 2 = plus opaque)
+    blur: 30,                // flou derrière les cartes, en px (0 = aucun, plus léger pour le GPU)
+    radius: 28,              // arrondi des cartes, en px
+    animate: true,           // false = fond fixe (moins de GPU)
+    grain: true,             // léger grain sur le fond
+  },
+
   // Carte « Système » (service local sysmon.py, optionnel)
   system: {
     url: "http://127.0.0.1:8766",

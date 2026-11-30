@@ -29,6 +29,24 @@ except (OSError, ValueError):
     CONFIG = {}
 
 PORT = int(CONFIG.get("port", 8766))
+
+# Noms des valeurs HWiNFO à lire (expressions régulières, insensibles à la casse).
+# Ajustables dans sysmon.config.json > "hwinfo" si ta carte mère / ton GPU les nomme autrement.
+HW = {
+    "cpu_temp": r"Tctl|Tdie|CPU Package|CPU \(Tctl",
+    "cpu_clock": r"Core Clocks \(avg\)|Average Effective Clock|Core Effective Clocks",
+    "cpu_power": r"CPU Package Power|CPU PPT",
+    "gpu_sensor": r"GPU \[#|NVIDIA|GeForce|Radeon",          # nom du capteur (groupe) du GPU dans HWiNFO
+    "gpu_load": r"GPU (Core )?(Load|Utilization)|GPU D3D Usage",
+    "gpu_temp": r"^GPU Temperature$",
+    "gpu_power": r"^GPU Power$|Total Board Power|GPU PPT|^GPU Power \(Total\)",
+    "gpu_clock": r"^GPU Clock$",
+    "gpu_vram": r"GPU Memory Allocated|GPU D3D Memory Dedicated",
+    "gpu_fan": r"^GPU Fan\d*$",
+    "pump": r"Pump|Pompe|AIO",
+    "cpu_fan": r"CPU",
+}
+HW.update(CONFIG.get("hwinfo") or {})
 HIST = 120
 NO_WINDOW = 0x08000000
 
@@ -297,19 +315,19 @@ def main_loop():
             usage_t = now
 
         hw = read_hwinfo()
-        cpu_temp = pick(hw, r"Tctl|Tdie|CPU Package|CPU \(Tctl")
-        cpu_clock = pick(hw, r"Core Clocks \(avg\)|Average Effective Clock|Core Effective Clocks")
-        cpu_power = pick(hw, r"CPU Package Power|CPU PPT")
-        nv = r"NVIDIA|GeForce|RTX"
-        rpm = pick_all(hw, r"^GPU Fan\d*$", nv)
+        cpu_temp = pick(hw, HW["cpu_temp"])
+        cpu_clock = pick(hw, HW["cpu_clock"])
+        cpu_power = pick(hw, HW["cpu_power"])
+        nv = HW["gpu_sensor"]
+        rpm = pick_all(hw, HW["gpu_fan"], nv)
         rpm = [v for v in rpm if v > 100] or rpm  # ignore les doublons en %
         # ventilateurs : toutes les valeurs HWiNFO en tr/min, classées CPU / GPU / boîtier
         fans = []
         for h in hw:
             if h["raw"] is None or not str(h["value"]).strip().upper().endswith("RPM"):
                 continue
-            grp = ("gpu" if re.search(nv, h["sensor"], re.I) else "pump" if re.search(r"Pump|Pompe|AIO", h["label"], re.I)
-                   else "cpu" if re.search(r"CPU", h["label"], re.I) else "case")
+            grp = ("gpu" if re.search(nv, h["sensor"], re.I) else "pump" if re.search(HW["pump"], h["label"], re.I)
+                   else "cpu" if re.search(HW["cpu_fan"], h["label"], re.I) else "case")
             fans.append({"group": grp, "label": h["label"], "rpm": h["raw"]})
         acts = drive_activity(hw)
         for dr in usage:
@@ -317,7 +335,13 @@ def main_loop():
 
         with lock:
             g = dict(data.get("nv", {}))
-            hw_gpu_power = pick(hw, r"^GPU Power$", nv)
+            if not g.get("name") or g.get("error"):
+                # pas de nvidia-smi (GPU AMD / Intel) : tout vient de HWiNFO
+                gs = next((h["sensor"] for h in hw if re.search(nv, h["sensor"], re.I)), "")
+                g = {"name": re.sub(r"^GPU \[#\d+\]:\s*", "", gs).strip(" :"), "load": pick(hw, HW["gpu_load"], nv),
+                     "temp": pick(hw, HW["gpu_temp"], nv), "clock": pick(hw, HW["gpu_clock"], nv),
+                     "vram_used": pick(hw, HW["gpu_vram"], nv), "vram_total": None, "fan": None}
+            hw_gpu_power = pick(hw, HW["gpu_power"], nv)
             if hw_gpu_power is not None:
                 g["power"] = hw_gpu_power
             g["hv_volt"] = pick(hw, r"12VHPWR Voltage", nv)
