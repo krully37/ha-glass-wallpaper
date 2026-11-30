@@ -149,6 +149,8 @@ button.tile:active{transform:scale(.97)}
 .live .lh .cd{color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
 .live .vid{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000;display:grid;place-items:center;color:var(--faint);font-size:17px}
 .live .vid img,.live .vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.live .vid img.prev{filter:blur(10px) brightness(.45);transform:scale(1.06)}
+.live .vid .msg{position:relative;z-index:2;text-shadow:0 2px 14px #000}
 .live .ft{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
 @keyframes blink{50%{opacity:.3}}
 /* hold-to-confirm */
@@ -975,12 +977,33 @@ const LIVE_SECS = 60;
 const isEufy = (id) => E.cameras.some((c) => c[0] === id && c[3] === "eufy"); // caméras sur batterie : réveil/arrêt explicites
 let live = null;
 const camWaking = {};
+const camRest = {};      // heure du dernier arrêt : la caméra refuse de redémarrer juste après
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function camStreamUrl(id) {
   const pic = attr(id, "entity_picture"); if (!pic) return "";
   return cfg.url + pic.replace("/api/camera_proxy/", "/api/camera_proxy_stream/") + "&t=" + Date.now();
 }
-// photo = mini-direct : réveil, première image reçue, arrêt immédiat (l'intégration ne capture qu'en direct)
 const imgOk = (u) => new Promise((r) => { const im = new Image(); im.onload = () => r(true); im.onerror = () => r(false); im.src = u; });
+// réveil : rend la main dès que la caméra diffuse (état « streaming »), sans attendre la fin du service (qui peut durer 15 s)
+async function camWake(id, onMsg) {
+  const rest = (camRest[id] || 0) + 8000 - Date.now();
+  if (rest > 0) { onMsg?.("La caméra finit de se rendormir…"); await sleep(rest); onMsg?.("Réveil de la caméra…"); }
+  const stale = st(id)?.state === "streaming";      // état d'une session précédente pas encore retombé
+  let res = null;
+  send({ type: "call_service", domain: "eufy_security", service: "start_p2p_livestream", service_data: { entity_id: id } }).then((r) => (res = r));
+  for (let t = 0; t < 250; t++) {                   // 25 s max
+    if (!stale && st(id)?.state === "streaming") return true;
+    if (res) return !!res.success;
+    await sleep(100);
+  }
+  return false;
+}
+async function camSleep(id) {
+  camRest[id] = Date.now();
+  await send({ type: "call_service", domain: "eufy_security", service: "stop_p2p_livestream", service_data: { entity_id: id } });
+  camRest[id] = Date.now();
+}
+// photo = réveil, une capture pendant que la caméra diffuse (≈ 2 s), arrêt immédiat (l'intégration ne capture qu'en direct)
 async function camSnap(id) {
   if (live?.id === id) { camTick++; renderCams(true); toast("Image du direct gardée en miniature"); return; }
   if (!isEufy(id)) { camTick++; renderCams(true); toast("Miniature actualisée"); return; }
@@ -989,57 +1012,65 @@ async function camSnap(id) {
   camWaking[id] = true; renderCams(true);
   let ok = false;
   try {
-    await call("eufy_security", "start_p2p_livestream", { entity_id: id });
-    for (let i = 0; i < 15 && !ok; i++) {
-      await new Promise((r) => setTimeout(r, 1000));
-      const pic = attr(id, "entity_picture");
-      if (i >= 4 && pic) ok = await imgOk(cfg.url + pic + "&snap=" + Date.now());
+    if (await camWake(id)) {
+      for (let i = 0; i < 3 && !ok; i++) {
+        const pic = attr(id, "entity_picture");
+        ok = !!pic && (await imgOk(cfg.url + pic + "&snap=" + Date.now()));
+        if (!ok) await sleep(1000);
+      }
     }
   } finally {
-    await call("eufy_security", "stop_p2p_livestream", { entity_id: id });   // toujours couper, même en cas d'erreur
+    await camSleep(id);                             // toujours couper, même en cas d'erreur
     delete camWaking[id]; camTick++; renderCams(true);
   }
   toast(ok ? "Photo prise" : "Pas d'image reçue, réessaie");
 }
+function liveMsg(t) { const m = $("live-vid").querySelector(".msg"); if (m) m.textContent = t; }
 async function liveStart(id, name) {
   if (live) await liveStop();
   live = { id, until: Date.now() + LIVE_SECS * 1000 };
   $("live-name").textContent = name + " · direct";
-  $("live-vid").innerHTML = `<div>Réveil de la caméra…</div>`;
+  const pic = attr(id, "entity_picture");          // dernière image connue, floutée, en attendant le flux
+  $("live-vid").innerHTML = (pic ? `<img class="prev" alt="" src="${cfg.url + pic}" onerror="this.remove()">` : "") + `<div class="msg">Réveil de la caméra…</div>`;
   $("live").classList.add("show");
   live.timer = setInterval(liveTick, 500); liveTick();
-  if (isEufy(id)) await call("eufy_security", "start_p2p_livestream", { entity_id: id });
-  setTimeout(() => { if (live?.id === id) liveImg(); }, isEufy(id) ? 2500 : 0);
+  if (!isEufy(id)) { liveImg(); return; }
+  const ok = await camWake(id, (t) => live?.id === id && liveMsg(t));
+  if (live?.id !== id) return;
+  if (!ok) { liveMsg("La caméra ne répond pas, réessaie dans un instant"); setTimeout(() => { if (live?.id === id) liveStop(); }, 4000); return; }
+  liveMsg("Connexion au flux…");
+  liveMjpeg();
 }
-// vidéo HLS de Home Assistant (lecture native), sinon image animée MJPEG
+// caméra classique : vidéo HLS de Home Assistant (lecture native), sinon image animée MJPEG
 async function liveImg() {
   const v = $("live-vid"), id = live.id;
-  v.innerHTML = `<div>Connexion au flux…</div>`;
+  liveMsg("Connexion au flux…");
   const vid = document.createElement("video");
   if (vid.canPlayType("application/vnd.apple.mpegurl")) {
     const r = await send({ type: "camera/stream", entity_id: id });
     if (r.success && live?.id === id) {
       Object.assign(vid, { muted: true, autoplay: true, playsInline: true, src: cfg.url + r.result.url });
-      vid.onplaying = () => { if (v.firstChild?.nodeName === "DIV") v.firstChild.textContent = ""; };
-      vid.onerror = () => { if (live?.id === id) liveMjpeg(); };
+      vid.onplaying = () => { liveMsg(""); v.querySelector(".prev")?.remove(); };
+      vid.onerror = () => { if (live?.id === id) { vid.remove(); liveMjpeg(); } };
       v.appendChild(vid); vid.play().catch(() => {});
-      setTimeout(() => { if (live?.id === id && vid.isConnected && vid.readyState < 2) liveMjpeg(); }, 6000); // H.265 souvent illisible : repli rapide
+      setTimeout(() => { if (live?.id === id && vid.isConnected && vid.readyState < 2) { vid.remove(); liveMjpeg(); } }, 6000);
       return;
     }
   }
   liveMjpeg();
 }
+// MJPEG : ouvert seulement une fois la caméra en direct (sinon Home Assistant sert une image toutes les 2 s)
 function liveMjpeg() {
-  const v = $("live-vid");
-  v.innerHTML = `<div>Connexion au flux…</div><img alt="">`;
-  const img = v.querySelector("img"); let tries = 0;
-  img.onload = () => { if (v.firstChild?.nodeName === "DIV") v.firstChild.textContent = ""; };
+  const v = $("live-vid"), id = live.id;
+  const img = document.createElement("img"); img.alt = ""; v.appendChild(img);
+  let tries = 0;
+  img.onload = () => { liveMsg(""); v.querySelector(".prev")?.remove(); };
   img.onerror = () => {
-    if (!live) return;
-    if (++tries < 6) setTimeout(() => { if (live) img.src = camStreamUrl(live.id); }, 2000);
-    else v.firstChild.textContent = "Flux indisponible";
+    if (live?.id !== id) return;
+    if (++tries < 20) setTimeout(() => { if (live?.id === id) img.src = camStreamUrl(id); }, 500);  // le flux met 1 à 3 s à être publié
+    else liveMsg("Flux indisponible");
   };
-  img.src = camStreamUrl(live.id);
+  img.src = camStreamUrl(id);
 }
 function liveTick() {
   if (!live) return;
@@ -1052,7 +1083,7 @@ async function liveStop() {
   const { id, timer } = live; live = null; clearInterval(timer);
   $("live").classList.remove("show");
   $("live-vid").innerHTML = "";                       // coupe la connexion au flux
-  if (isEufy(id)) await call("eufy_security", "stop_p2p_livestream", { entity_id: id });
+  if (isEufy(id)) await camSleep(id);
   setTimeout(() => { camTick++; renderCams(true); }, 2500); // la dernière image du direct devient la miniature
 }
 addEventListener("beforeunload", () => { if (live && isEufy(live.id)) ws?.send(JSON.stringify({ id: nextId++, type: "call_service", domain: "eufy_security", service: "stop_p2p_livestream", service_data: { entity_id: live.id } })); });
