@@ -1039,7 +1039,91 @@ async function liveStart(id, name) {
   if (live?.id !== id) return;
   if (!ok) { liveMsg("La caméra ne répond pas, réessaie dans un instant"); setTimeout(() => { if (live?.id === id) liveStop(); }, 4000); return; }
   liveMsg("Connexion au flux…");
-  liveMjpeg();
+  liveVideo(id);
+}
+// lecture directe H.265 depuis go2rtc (MSE, décodée par la carte graphique du PC) : le NAS n'a plus rien à convertir.
+// Renvoie "ok", "off" (non configuré) ou "fail".
+const camStream = (id) => E.cameras.find((c) => c[0] === id)?.[4];
+const MSE_CODECS = ["avc1.640029", "avc1.64002A", "avc1.640033", "hvc1.1.6.L153.B0"];
+function liveMse(id) {
+  return new Promise((resolve) => {
+    const G = cfg.go2rtc, stream = camStream(id), v = $("live-vid");
+    if (!G?.url || !G?.token || !stream || !window.MediaSource) return resolve("off");
+    const codecs = MSE_CODECS.filter((c) => MediaSource.isTypeSupported(`video/mp4; codecs="${c}"`)).join();
+    const vid = document.createElement("video");
+    Object.assign(vid, { muted: true, autoplay: true, playsInline: true });
+    const ms = new MediaSource(), src = URL.createObjectURL(ms);
+    vid.src = src; v.appendChild(vid);
+    const ws = new WebSocket(`${G.url}/api/ws?src=${encodeURIComponent(stream)}&token=${encodeURIComponent(G.token)}`);
+    ws.binaryType = "arraybuffer";
+    live.ws = ws;
+    let sb = null, queue = [], qBytes = 0, settled = false, msOpen = false, wsOpen = false, lastData = Date.now(), dead = false;
+    const end = (r) => { if (settled) return; settled = true; clearTimeout(timer); resolve(r); };
+    const fail = () => {
+      if (dead) return; dead = true;
+      clearInterval(dog); ws.onclose = null; try { ws.close(); } catch {}
+      const mine = live?.id === id && live.ws === ws;
+      if (live?.ws === ws) live.ws = null;
+      vid.removeAttribute("src"); vid.remove();
+      if (!settled) { end("fail"); return; }
+      if (!mine) return;                                       // direct arrêté ou remplacé entre-temps
+      if ((live.reco = (live.reco || 0) + 1) <= 5) { liveMsg("Reconnexion…"); liveVideo(id); }
+      else liveMsg("Flux interrompu");
+    };
+    const timer = setTimeout(() => { if (vid.readyState < 2) fail(); }, 8000);
+    const dog = setInterval(() => {                            // image figée : plus aucune donnée depuis 5 s
+      if (live?.ws !== ws) { clearInterval(dog); return; }
+      if (settled && Date.now() - lastData > 5000) fail();
+    }, 1000);
+    const hello = () => { if (msOpen && wsOpen) ws.send(JSON.stringify({ type: "mse", value: codecs })); };
+    ms.addEventListener("sourceopen", () => { URL.revokeObjectURL(src); msOpen = true; hello(); }, { once: true });
+    ws.onopen = () => { wsOpen = true; hello(); };
+    ws.onclose = fail;
+    ws.onmessage = (e) => {
+      if (typeof e.data === "string") {
+        let m; try { m = JSON.parse(e.data); } catch { return; }
+        if (m.type === "mse" && !sb) {
+          try { sb = ms.addSourceBuffer(m.value); sb.mode = "segments"; } catch { fail(); return; }
+          sb.addEventListener("updateend", pump);
+          sb.addEventListener("error", fail);
+        } else if (m.type === "error") fail();
+        return;
+      }
+      if (!sb || !(e.data instanceof ArrayBuffer)) return;
+      lastData = Date.now();
+      queue.push(e.data); qBytes += e.data.byteLength;
+      if (qBytes > 8e6) { fail(); return; }   // le navigateur ne suit plus
+      pump();
+    };
+    function pump() {
+      if (!sb || sb.updating || ms.readyState !== "open") return;
+      const b = sb.buffered;
+      if (b.length) {
+        if (vid.currentTime - b.start(0) > 20) { sb.remove(b.start(0), vid.currentTime - 10); return; }   // garde ~10 s d'historique
+        if (vid.currentTime < b.start(0)) vid.currentTime = b.start(0);
+        const gap = b.end(b.length - 1) - vid.currentTime;                    // rattrape le direct si on prend du retard
+        if (gap > 4) vid.currentTime = b.end(b.length - 1) - 0.5;
+        else vid.playbackRate = gap > 1.5 ? 1.1 : 1;
+      }
+      if (!queue.length) return;
+      let data = queue[0];
+      if (queue.length > 1) { data = new Uint8Array(qBytes); let o = 0; for (const q of queue) { data.set(new Uint8Array(q), o); o += q.byteLength; } }
+      queue = []; qBytes = 0;
+      try { sb.appendBuffer(data); } catch { fail(); }
+    }
+    vid.addEventListener("playing", () => { liveMsg(""); v.querySelector(".prev")?.remove(); end("ok"); }, { once: true });
+    vid.play().catch(() => {});
+  });
+}
+async function liveVideo(id) {
+  const until = Date.now() + 15000;                         // le flux peut mettre plusieurs secondes à arriver dans go2rtc
+  while (live?.id === id) {
+    const r = await liveMse(id);
+    if (r === "ok" || live?.id !== id) return;
+    if (r === "off" || Date.now() > until) break;
+    await sleep(700);
+  }
+  if (live?.id === id) liveMjpeg();                         // repli : MJPEG converti par Home Assistant (charge le NAS)
 }
 // caméra classique : vidéo HLS de Home Assistant (lecture native), sinon image animée MJPEG
 async function liveImg() {
@@ -1080,7 +1164,8 @@ function liveTick() {
 }
 async function liveStop() {
   if (!live) return;
-  const { id, timer } = live; live = null; clearInterval(timer);
+  const { id, timer, ws } = live; live = null; clearInterval(timer);
+  if (ws) { ws.onclose = null; ws.close(); }
   $("live").classList.remove("show");
   $("live-vid").innerHTML = "";                       // coupe la connexion au flux
   if (isEufy(id)) await camSleep(id);

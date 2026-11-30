@@ -44,7 +44,7 @@ Le PC doit pouvoir joindre Home Assistant à l'adresse indiquée dans `config.js
 | Client OpenSSH | Inclus dans Windows 10/11 | Carte Serveur | Carte Serveur vide (« Aucun serveur configuré ») |
 | Sur le serveur : Linux + `python3` | Python 3.6 ou plus | Le script de mesure, envoyé par SSH et exécuté en mémoire (rien n'est installé) | — |
 | Sur le serveur : Docker | Tout | Nombre de conteneurs et top 3 par CPU. L'utilisateur SSH doit être dans le groupe `docker` | La ligne conteneurs affiche « – » |
-| [eufy_security](https://github.com/fuatakgun/eufy_security) + **go2rtc** | — | Direct et photo des caméras Eufy sur batterie (voir plus bas) | Les autres caméras fonctionnent sans |
+| [eufy_security](https://github.com/fuatakgun/eufy_security) + **go2rtc** (+ filtre nginx, optionnel) | — | Direct et photo des caméras Eufy sur batterie ; lecture directe sans conversion (voir plus bas) | Les autres caméras fonctionnent sans |
 
 `installer-demarrage.ps1` installe tout seul les modules Python (`psutil`, `winrt-*`).
 
@@ -200,6 +200,21 @@ Pour une caméra de l'intégration [eufy_security](https://github.com/fuatakgun/
 Cette intégration a besoin d'un serveur **go2rtc** sur la machine de Home Assistant (API sur le port 1984, RTSP sur le port 8554), par exemple le conteneur Docker `alexxit/go2rtc`. Le go2rtc intégré à Home Assistant ne suffit pas, car il utilise d'autres ports.
 
 Les autres caméras s'affichent directement, sans réglage particulier.
+
+### Direct sans conversion (optionnel, recommandé pour les caméras Eufy)
+
+Par défaut, Home Assistant convertit la vidéo en images JPEG pour le fond d'écran : ffmpeg occupe alors presque un cœur du serveur pendant tout le direct. Avec cette option, le fond lit la vidéo H.265 directement depuis go2rtc et le PC la décode avec sa carte graphique. Le serveur ne fait plus que relayer.
+
+Mesuré sur un mini-PC Intel N100 : CPU à ~38 % pendant un direct converti, ~16 % en lecture directe (~10 % au repos). Le direct est aussi plus fluide (~15 images/s).
+
+> **Sécurité : n'ouvre jamais go2rtc lui-même au réseau.** Son API crée un flux à partir de n'importe quelle adresse qu'on lui envoie, commandes `exec:` comprises : n'importe quel appareil du réseau pourrait exécuter des commandes sur ton serveur. Le fond se connecte donc à un **filtre** qui n'accepte que tes caméras, avec un jeton secret, et refuse tout le reste.
+
+1. Dans `extras/go2rtc-filtre/`, adapte `filtre.conf.template` : noms des flux (pour Eufy : les numéros de série, visibles dans l'interface go2rtc ou dans `rtsp://…/NUMERO` des journaux HA) et ton réseau local.
+2. Adapte `compose.yaml` (adresse locale du serveur) et crée le jeton comme indiqué en tête du fichier. Garde l'API de go2rtc sur `127.0.0.1`.
+3. Lance `docker compose up -d`, puis vérifie qu'une adresse sans jeton répond 404 : `curl -i "http://IP_DU_SERVEUR:1985/api/ws?src=CAMERA_1"`.
+4. Dans `config.js` : ajoute le nom du flux en 5e valeur de chaque caméra, et renseigne `go2rtc: { url: "ws://IP_DU_SERVEUR:1985", token: "…" }`.
+
+Si le filtre ne répond pas, le fond repasse tout seul par Home Assistant. Le jeton circule en clair sur le réseau local (comme le jeton Home Assistant) : n'utilise pas ce filtre à travers Internet sans tunnel chiffré.
 
 ## Problèmes fréquents
 

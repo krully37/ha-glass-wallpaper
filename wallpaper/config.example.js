@@ -46,11 +46,13 @@ window.HA_CONFIG = {
       // ["climate.salon", "Salon"],
     ],
 
-    // Caméras : [caméra, libellé, capteur de mouvement (ou null), type]
+    // Caméras : [caméra, libellé, capteur de mouvement (ou null), type, flux go2rtc]
     // type "eufy" = caméra Eufy sur batterie (intégration eufy_security + go2rtc, voir README) :
     // le direct et la photo réveillent la caméra puis l'arrêtent. Laisse vide pour une caméra classique.
+    // flux go2rtc (optionnel) = nom du flux dans go2rtc (pour Eufy : le numéro de série), voir « go2rtc » plus bas.
     cameras: [
       // ["camera.jardin", "Jardin", "binary_sensor.jardin_motion", ""],
+      // ["camera.entree", "Entrée", null, "eufy", "T8170XXXXXXXXXXX"],
     ],
 
     // Apple TV vues par HA mais pas encore appairées : [nom en minuscules, libellé affiché]
@@ -88,6 +90,12 @@ window.HA_CONFIG = {
     animate: true,           // false = fond fixe (moins de GPU)
     grain: true,             // léger grain sur le fond
   },
+
+  // ---------- Direct vidéo via go2rtc (optionnel, voir README « Direct sans conversion ») ----------
+  // Lit la vidéo des caméras directement depuis go2rtc au lieu de la faire convertir par Home Assistant.
+  // NE JAMAIS pointer vers go2rtc lui-même : uniquement vers un filtre qui exige le jeton (voir README).
+  // go2rtc: { url: "ws://192.168.1.10:1985", token: "COLLE_LE_JETON_DU_FILTRE" },
+  go2rtc: null,
 
   // Carte « Système » (service local sysmon.py, optionnel)
   system: {

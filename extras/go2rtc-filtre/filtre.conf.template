@@ -1,0 +1,73 @@
+# Filtre nginx devant go2rtc : seul accès réseau au direct MSE pour le fond d'écran.
+# N'accepte QUE : GET /api/ws?src=<FLUX>&token=<WS_TOKEN> (chaîne exacte) avec upgrade WebSocket.
+# Tout le reste : 404 sans détail. Le jeton n'est ni transmis à go2rtc ni journalisé.
+#
+# À adapter :
+#   - CAMERA_1 / CAMERA_2 : noms exacts des flux dans go2rtc (pour Eufy : les numéros de série) ;
+#   - 192.168.1.0/24 : ton réseau local ;
+#   - go2rtc:1984 : adresse de go2rtc vue depuis ce conteneur.
+# ${WS_TOKEN} est remplacé au démarrage par l'image nginx (envsubst), depuis le fichier .env.
+
+map_hash_bucket_size 128;
+
+map $args $ws_cam {
+    default                               "";
+    # ~ = expression régulière sensible à la casse, ancrée des deux côtés
+    "~^src=CAMERA_1&token=${WS_TOKEN}$"   CAMERA_1;
+    "~^src=CAMERA_2&token=${WS_TOKEN}$"   CAMERA_2;
+}
+map $http_upgrade $ws_upgrade_ok {
+    default        0;
+    ~*^websocket$  1;
+}
+# Échec fermé : jeton absent ou mal formé = tout est refusé
+map "${WS_TOKEN}" $ws_token_ok {
+    default            0;
+    "~^[0-9a-f]{64}$"  1;
+}
+map "$request_method:$ws_upgrade_ok:$ws_token_ok:$ws_cam" $ws_allowed {
+    default                0;
+    "~^GET:1:1:CAMERA_1$"  1;
+    "~^GET:1:1:CAMERA_2$"  1;
+}
+
+limit_conn_zone $binary_remote_addr zone=ws_conn:1m;
+limit_req_zone  $binary_remote_addr zone=ws_req:1m rate=2r/s;
+
+upstream go2rtc_api {
+    server go2rtc:1984;
+}
+
+server {
+    listen 8080 default_server;
+    server_name _;
+    server_tokens off;
+    access_log off;            # la ligne de requête contient le jeton
+    error_log stderr emerg;    # idem pour les erreurs
+    client_max_body_size 1k;
+    merge_slashes off;
+
+    allow 192.168.1.0/24;
+    deny all;
+
+    location = /api/ws {
+        limit_req zone=ws_req burst=10 nodelay;
+        limit_conn ws_conn 4;
+        if ($ws_allowed = 0) { return 404; }
+
+        proxy_pass http://go2rtc_api/api/ws?src=$ws_cam;   # le jeton n'est pas transmis
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Origin "";          # la page Lively n'a pas d'origine web ; le jeton remplace ce contrôle
+        proxy_set_header Cookie "";
+        proxy_set_header Authorization "";
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+        proxy_buffering off;
+    }
+
+    location / {
+        return 404;
+    }
+}

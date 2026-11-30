@@ -1,0 +1,36 @@
+# Exemple Docker Compose : go2rtc (accessible seulement depuis la machine) + filtre nginx (seul accès réseau).
+# Crée d'abord le jeton, lisible par toi seul :
+#   umask 077; printf 'WS_TOKEN=%s\n' "$(openssl rand -hex 32)" > .env
+# Puis recopie la valeur (sans « WS_TOKEN= ») dans go2rtc.token de wallpaper/config.js.
+services:
+  go2rtc:
+    image: alexxit/go2rtc:1.10.0
+    container_name: go2rtc
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs: [/tmp]
+    ports:
+      - "127.0.0.1:1984:1984"   # API : utilisée par l'intégration eufy_security, jamais exposée au réseau
+      - "127.0.0.1:8554:8554"   # RTSP : relu par Home Assistant
+    volumes:
+      - ./go2rtc.yaml:/config/go2rtc.yaml:ro
+
+  filtre:
+    image: nginxinc/nginx-unprivileged:stable-alpine
+    container_name: go2rtc-filtre
+    restart: unless-stopped
+    depends_on: [go2rtc]
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs: [/tmp]
+    env_file: .env
+    environment:
+      NGINX_ENVSUBST_FILTER: "^WS_TOKEN$$"
+    ports:
+      - "192.168.1.10:1985:8080"  # remplace par l'adresse locale de la machine (pas 0.0.0.0)
+    volumes:
+      - ./filtre.conf.template:/etc/nginx/templates/filtre.conf.template:ro
+      - type: tmpfs             # configuration générée au démarrage (jeton inclus) : en mémoire seulement
+        target: /etc/nginx/conf.d
+        tmpfs: {size: 1048576}

@@ -3,3 +3,4 @@ wallpaper/config.js
 sysmon/sysmon.config.json
 __pycache__/
 *.pyc
+extras/go2rtc-filtre/.env
