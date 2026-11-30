@@ -4,9 +4,9 @@
 #
 # À adapter :
 #   - CAMERA_1 / CAMERA_2 : noms exacts des flux dans go2rtc (pour Eufy : les numéros de série) ;
-#   - 192.168.1.0/24 : ton réseau local ;
+#   - 192.168.1.50 : adresse du PC (réserve-la dans ta box), ou à défaut ton réseau local (192.168.1.0/24) ;
 #   - go2rtc:1984 : adresse de go2rtc vue depuis ce conteneur.
-# ${WS_TOKEN} est remplacé au démarrage par l'image nginx (envsubst), depuis le fichier .env.
+# La variable WS_TOKEN est remplacée au démarrage par l'image nginx (envsubst), depuis le fichier .env.
 
 map_hash_bucket_size 128;
 
@@ -37,6 +37,15 @@ limit_req_zone  $binary_remote_addr zone=ws_req:1m rate=2r/s;
 upstream go2rtc_api {
     server go2rtc:1984;
 }
+# Requête refusée : envoyée vers un serveur interne qui répond 404. Pas de « if … return » :
+# il s'exécuterait avant les limites de débit et le filtrage par IP, qui ne s'appliqueraient plus.
+upstream refus {
+    server 127.0.0.1:8081;
+}
+map $ws_allowed $ws_dest {
+    1        go2rtc_api;
+    default  refus;
+}
 
 server {
     listen 8080 default_server;
@@ -47,15 +56,13 @@ server {
     client_max_body_size 1k;
     merge_slashes off;
 
-    allow 192.168.1.0/24;
+    allow 192.168.1.50;        # le PC du fond d'écran uniquement
     deny all;
 
     location = /api/ws {
         limit_req zone=ws_req burst=10 nodelay;
         limit_conn ws_conn 4;
-        if ($ws_allowed = 0) { return 404; }
-
-        proxy_pass http://go2rtc_api/api/ws?src=$ws_cam;   # le jeton n'est pas transmis
+        proxy_pass http://$ws_dest/api/ws?src=$ws_cam;      # le jeton n'est pas transmis
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
@@ -70,4 +77,12 @@ server {
     location / {
         return 404;
     }
+}
+
+# Serveur interne des refus (jamais publié)
+server {
+    listen 127.0.0.1:8081;
+    access_log off;
+    error_log stderr emerg;
+    location / { return 404; }
 }

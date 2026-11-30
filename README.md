@@ -209,12 +209,22 @@ Mesuré sur un mini-PC Intel N100 : CPU à ~38 % pendant un direct converti, ~16
 
 > **Sécurité : n'ouvre jamais go2rtc lui-même au réseau.** Son API crée un flux à partir de n'importe quelle adresse qu'on lui envoie, commandes `exec:` comprises : n'importe quel appareil du réseau pourrait exécuter des commandes sur ton serveur. Le fond se connecte donc à un **filtre** qui n'accepte que tes caméras, avec un jeton secret, et refuse tout le reste.
 
-1. Dans `extras/go2rtc-filtre/`, adapte `filtre.conf.template` : noms des flux (pour Eufy : les numéros de série, visibles dans l'interface go2rtc ou dans `rtsp://…/NUMERO` des journaux HA) et ton réseau local.
-2. Adapte `compose.yaml` (adresse locale du serveur) et crée le jeton comme indiqué en tête du fichier. Garde l'API de go2rtc sur `127.0.0.1`.
-3. Lance `docker compose up -d`, puis vérifie qu'une adresse sans jeton répond 404 : `curl -i "http://IP_DU_SERVEUR:1985/api/ws?src=CAMERA_1"`.
+1. Dans `extras/go2rtc-filtre/`, adapte `filtre.conf.template` : noms des flux (pour Eufy : les numéros de série, visibles dans l'interface go2rtc ou dans `rtsp://…/NUMERO` des journaux HA) et l'adresse du PC (une seule IP plutôt que tout le réseau, réservée dans ta box).
+2. Adapte `compose.yaml` (adresse locale du serveur) et crée le jeton comme indiqué en tête du fichier. Garde l'API de go2rtc sur `127.0.0.1`. Le `go2rtc.yaml` fourni ferme les chemins inutiles de l'API (`allow_paths`) : si l'intégration Eufy ne pousse plus le flux, regarde dans ses journaux quel chemin manque.
+3. Lance `docker compose up -d`, puis vérifie depuis le PC :
+   - sans jeton → `404` : `curl -i "http://IP_DU_SERVEUR:1985/api/ws?src=CAMERA_1"` ;
+   - avec le jeton → `101 Switching Protocols` : `curl -i -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGVzdA==" "http://IP_DU_SERVEUR:1985/api/ws?src=CAMERA_1&token=TON_JETON"` ;
+   - depuis une autre machine du réseau, avec le jeton → `404`. Si elle obtient `101`, le filtrage par IP ne marche pas : c'est le cas avec **Docker Desktop** et **Docker rootless**, qui masquent l'IP du client. Le jeton reste alors la seule protection.
 4. Dans `config.js` : ajoute le nom du flux en 5e valeur de chaque caméra, et renseigne `go2rtc: { url: "ws://IP_DU_SERVEUR:1985", token: "…" }`.
 
 Si le filtre ne répond pas, le fond repasse tout seul par Home Assistant. Le jeton circule en clair sur le réseau local (comme le jeton Home Assistant) : n'utilise pas ce filtre à travers Internet sans tunnel chiffré.
+
+### Conseils de sécurité
+
+- **Jeton Home Assistant** : crée un utilisateur dédié au fond d'écran, **non administrateur**, et génère le jeton avec lui. Il est stocké en clair dans `config.js` sur le PC.
+- **Alarme** : exige un code pour la désarmer, pour que le jeton seul ne suffise pas.
+- **Caméras sur batterie** : le fond coupe le direct au bout de 60 s, quand Lively le met en pause ou si la page se ferme. Ajoute quand même un filet côté Home Assistant : une automatisation qui lance `eufy_security.stop_p2p_livestream` quand une caméra reste en `streaming` plus de 3 minutes.
+- **Service de mesures** (`sysmon.py`) : il n'accepte que la page du fond d'écran (et les pages servies en local), et refuse les autres sites web.
 
 ## Problèmes fréquents
 

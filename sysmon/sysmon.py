@@ -476,26 +476,41 @@ def media_cmd(cmd):
     return asyncio.run_coroutine_threadsafe(go(), loop).result(timeout=5)
 
 
+LOCAL_ORIGIN = re.compile(r"^(null|file://|https?://(localhost|127\.0\.0\.1)(:\d+)?)$")
+
+
 class Handler(BaseHTTPRequestHandler):
+    # Seule la page du fond d'écran (fichier local : Origin « null ») ou une page servie en local peut lire et commander
+    # le service. L'en-tête Host est vérifié contre le DNS rebinding (un site qui se ferait passer pour 127.0.0.1).
+    def _allowed(self):
+        host = (self.headers.get("Host") or "").lower()
+        origin = self.headers.get("Origin")
+        if host not in (f"127.0.0.1:{PORT}", f"localhost:{PORT}") or (origin is not None and not LOCAL_ORIGIN.match(origin)):
+            self.send_response(403); self.send_header("Content-Length", "0"); self.end_headers()
+            return False
+        return True
+
     def _head(self, code=200):
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin") or "null")
+        self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Private-Network", "true")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
 
     def do_OPTIONS(self):
-        self._head(204)
+        if self._allowed():
+            self._head(204)
 
     def do_GET(self):
+        if not self._allowed():
+            return
         if self.path.startswith("/media/art"):
             if not media_art["bytes"]:
                 self._head(404); return
             self.send_response(200)
             self.send_header("Content-Type", media_art["type"])
-            self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Cache-Control", "max-age=86400")
             self.end_headers()
             self.wfile.write(media_art["bytes"]); return
@@ -511,6 +526,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         global peaks_since
+        if not self._allowed():
+            return
         if self.path.startswith("/media/"):
             cmd = self.path.split("/")[2]
             if cmd not in ("toggle", "next", "prev"):

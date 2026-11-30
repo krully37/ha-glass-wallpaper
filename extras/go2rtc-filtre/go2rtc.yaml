@@ -1,0 +1,17 @@
+# go2rtc pour l'intégration eufy_security : elle pousse le flux des caméras sur l'API (127.0.0.1:1984)
+# et Home Assistant le relit en RTSP (127.0.0.1:8554). Rien d'autre n'est activé.
+api:
+  listen: ":1984"
+  # Seuls les chemins utiles : l'API de go2rtc crée un flux à partir de n'importe quelle adresse
+  # reçue (commandes exec: comprises), donc on ferme tout le reste.
+  allow_paths: ["/api", "/api/streams", "/api/stream", "/api/ws"]
+rtsp:
+  listen: ":8554"
+webrtc:
+  listen: ""
+rtmp:
+  listen: ""
+srtp:
+  listen: ""
+log:
+  level: info

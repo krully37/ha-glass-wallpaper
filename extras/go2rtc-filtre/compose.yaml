@@ -2,28 +2,43 @@
 # Crée d'abord le jeton, lisible par toi seul :
 #   umask 077; printf 'WS_TOKEN=%s\n' "$(openssl rand -hex 32)" > .env
 # Puis recopie la valeur (sans « WS_TOKEN= ») dans go2rtc.token de wallpaper/config.js.
+#
+# Images épinglées : mets-les à jour volontairement, après lecture des notes de version.
+# Docker Desktop (Windows/Mac) et Docker « rootless » ne transmettent pas l'IP réelle du client :
+# le filtrage par IP du filtre ne marche alors pas (voir README).
 services:
   go2rtc:
     image: alexxit/go2rtc:1.10.0
     container_name: go2rtc
     restart: unless-stopped
+    user: "65534:65534"          # pas de root dans le conteneur
     read_only: true
     cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: 512m
     tmpfs: [/tmp]
+    command: ["go2rtc", "-config", "/config/go2rtc.yaml"]
     ports:
       - "127.0.0.1:1984:1984"   # API : utilisée par l'intégration eufy_security, jamais exposée au réseau
       - "127.0.0.1:8554:8554"   # RTSP : relu par Home Assistant
     volumes:
-      - ./go2rtc.yaml:/config/go2rtc.yaml:ro
+      - ./go2rtc.yaml:/config/go2rtc.yaml:ro   # le fichier doit exister (sinon Docker crée un dossier)
 
   filtre:
-    image: nginxinc/nginx-unprivileged:stable-alpine
+    image: nginxinc/nginx-unprivileged:1.30-alpine
     container_name: go2rtc-filtre
     restart: unless-stopped
     depends_on: [go2rtc]
     read_only: true
     cap_drop: [ALL]
-    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: 128m
+    tmpfs:
+      - /tmp
+      # configuration générée au démarrage (jeton inclus) : en mémoire, réservée à nginx (uid 101)
+      - /etc/nginx/conf.d:size=1m,uid=101,gid=101,mode=0700
     env_file: .env
     environment:
       NGINX_ENVSUBST_FILTER: "^WS_TOKEN$$"
@@ -31,6 +46,3 @@ services:
       - "192.168.1.10:1985:8080"  # remplace par l'adresse locale de la machine (pas 0.0.0.0)
     volumes:
       - ./filtre.conf.template:/etc/nginx/templates/filtre.conf.template:ro
-      - type: tmpfs             # configuration générée au démarrage (jeton inclus) : en mémoire seulement
-        target: /etc/nginx/conf.d
-        tmpfs: {size: 1048576}

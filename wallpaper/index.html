@@ -433,6 +433,10 @@ const $ = (id) => document.getElementById(id);
 const icon = (n) => `<svg class="i"><use href="#i-${n}"/></svg>`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const S = {}; // états
+// entity_picture peut venir d'une source externe (lecteurs multimédia) : on ne garde que les chemins HA
+// aux caractères sûrs, sinon une URL piégée pourrait injecter du code dans la page (et lire les jetons).
+const SAFE_PIC = /^\/api\/[A-Za-z0-9_\/.\-]+(\?[A-Za-z0-9_=&%.\-]*)?$/;
+function cleanState(s) { const a = s?.attributes; if (a && a.entity_picture != null && !SAFE_PIC.test(String(a.entity_picture))) delete a.entity_picture; return s; }
 const st = (id) => S[id];
 const isOn = (id) => st(id)?.state === "on";
 const attr = (id, k) => st(id)?.attributes?.[k];
@@ -498,11 +502,14 @@ let ws, nextId = 1, backoff = 1000;
 const pending = {}, subs = {};
 let forecast = [];
 
-function send(msg) {
+function send(msg, timeout = 10000) {
   return new Promise((res) => {
     const id = nextId++;
-    pending[id] = res;
-    ws.send(JSON.stringify({ id, ...msg }));
+    const done = (r) => { clearTimeout(t); delete pending[id]; res(r); };
+    const t = setTimeout(() => done({ success: false, error: { message: "délai dépassé" } }), timeout);
+    pending[id] = done;
+    try { if (ws?.readyState !== 1) throw 0; ws.send(JSON.stringify({ id, ...msg })); }
+    catch { done({ success: false, error: { message: "hors ligne" } }); }
   });
 }
 function subscribe(msg, cb) {
@@ -524,12 +531,13 @@ function connect() {
     if (m.type === "auth_required") ws.send(JSON.stringify({ type: "auth", access_token: cfg.token }));
     else if (m.type === "auth_invalid") { setConn("err", "Token refusé"); ws.onclose = null; }
     else if (m.type === "auth_ok") {
+      if (typeof camStopLater !== "undefined") for (const id of camStopLater) camSleep(id);   // arrêts perdus pendant la coupure
       backoff = 1000; nextId = 1;
       setConn("ok", "Home Assistant");
       const r = await send({ type: "get_states" });
-      r.result.forEach((s) => (S[s.entity_id] = s));
+      r.result.forEach((s) => (S[s.entity_id] = cleanState(s)));
       subscribe({ type: "subscribe_events", event_type: "state_changed" }, (ev) => {
-        const d = ev.data; if (d.new_state) S[d.entity_id] = d.new_state; else delete S[d.entity_id];
+        const d = ev.data; if (d.new_state) S[d.entity_id] = cleanState(d.new_state); else delete S[d.entity_id];
         schedule();
       });
       subscribe({ type: "weather/subscribe_forecast", entity_id: E.weather, forecast_type: "daily" }, (ev) => { forecast = ev.forecast || []; schedule(); });
@@ -559,7 +567,7 @@ function renderWeather() {
   }).join("");
   $("wx").innerHTML = `
     <div class="wx-now"><span class="big">${icon(ic)}</span>
-      <div><div class="t">${fmtT(a.temperature)}°</div><div class="c">${lbl}</div></div></div>
+      <div><div class="t">${fmtT(a.temperature)}°</div><div class="c">${esc(lbl)}</div></div></div>
     <div class="wx-meta"><span>${icon("drop")}${a.humidity ?? "–"} %</span><span>${icon("wind")}${fmtT(a.wind_speed)} ${esc(a.wind_speed_unit || "km/h")}</span></div>
     <div class="fc">${days}</div>`;
 }
@@ -576,7 +584,7 @@ function renderHome() {
     E.garage && `<button class="tile hold ${["on", "open"].includes(g?.state) ? "lit" : ""}" data-hold="homeassistant.toggle" data-e="${E.garage}">
         <div class="top">${icon("garage")}</div><div class="n">${esc(E.garageName)}</div><div class="v">${GAR[g?.state] || g?.state || "–"}</div><div class="hint">maintenir</div></button>`,
     E.vacuum && `<button class="tile" data-svc="${v?.state === "cleaning" ? "vacuum.return_to_base" : "vacuum.start"}" data-e="${E.vacuum}">
-        <div class="top">${icon("robot")}${vBat != null ? `<span style="font-size:14px">${vBat} %</span>` : ""}</div><div class="n">${esc(E.vacuumName || attr(E.vacuum, "friendly_name") || "Aspirateur")}</div><div class="v">${esc(VAC[v?.state] || v?.state || "–")}</div><div class="hint">${v?.state === "cleaning" ? "renvoyer à la base" : "lancer"}</div></button>`,
+        <div class="top">${icon("robot")}${vBat != null ? `<span style="font-size:14px">${esc(vBat)} %</span>` : ""}</div><div class="n">${esc(E.vacuumName || attr(E.vacuum, "friendly_name") || "Aspirateur")}</div><div class="v">${esc(VAC[v?.state] || v?.state || "–")}</div><div class="hint">${v?.state === "cleaning" ? "renvoyer à la base" : "lancer"}</div></button>`,
     E.person && `<div class="tile"><div class="top">${icon("user")}</div><div class="n">Présence</div><div class="v">${p?.state === "home" ? "À la maison" : p ? "Absent" : "–"}</div></div>`,
   ].filter(Boolean);
   $("home").innerHTML = `
@@ -702,7 +710,7 @@ function renderCams(force) {
   camKey = key;
   $("cams").innerHTML = items.map((c) => `<div class="cam ${c.motion ? "motion" : ""} ${camWaking[c.id] ? "waking" : ""}" data-live-cam="${c.id}" data-name="${esc(c.name)}" title="Cliquer pour le direct (${LIVE_SECS} s)">
       <div class="ph">${icon("cam")}<div>Pas d'image récente</div></div>
-      ${c.src ? `<img src="${c.src}" alt="" onerror="this.remove()">` : ""}
+      ${c.src ? `<img src="${c.src}" alt="" data-rm>` : ""}
       <div class="go">${icon("play")}</div>
       <div class="cb"><button data-snap="${c.id}" title="Prendre une photo (réveille la caméra quelques secondes)">${icon("cam")}</button></div>
       <span>${esc(c.name)}</span><i class="rec"></i></div>`).join("");
@@ -998,11 +1006,17 @@ async function camWake(id, onMsg) {
   }
   return false;
 }
+const camStopLater = new Set();   // ordres d'arrêt non délivrés (HA injoignable) : rejoués à la reconnexion
 async function camSleep(id) {
   camRest[id] = Date.now();
-  await send({ type: "call_service", domain: "eufy_security", service: "stop_p2p_livestream", service_data: { entity_id: id } });
+  const r = await send({ type: "call_service", domain: "eufy_security", service: "stop_p2p_livestream", service_data: { entity_id: id } });
+  if (!r.success && /hors ligne|délai/.test(r.error?.message || "")) camStopLater.add(id); else camStopLater.delete(id);
   camRest[id] = Date.now();
 }
+// Lively met le fond en pause (appli au premier plan, plein écran, veille) ou la page est masquée :
+// on coupe le direct pour ne pas vider la batterie des caméras
+window.livelyWallpaperPlaybackChanged = (data) => { try { if (JSON.parse(data).IsPaused) liveStop(); } catch {} };
+document.addEventListener("visibilitychange", () => { if (document.hidden) liveStop(); });
 // photo = réveil, une capture pendant que la caméra diffuse (≈ 2 s), arrêt immédiat (l'intégration ne capture qu'en direct)
 async function camSnap(id) {
   if (live?.id === id) { camTick++; renderCams(true); toast("Image du direct gardée en miniature"); return; }
@@ -1025,13 +1039,14 @@ async function camSnap(id) {
   }
   toast(ok ? "Photo prise" : "Pas d'image reçue, réessaie");
 }
+document.addEventListener("error", (e) => { if (e.target?.matches?.("img[data-rm]")) e.target.remove(); }, true);
 function liveMsg(t) { const m = $("live-vid").querySelector(".msg"); if (m) m.textContent = t; }
 async function liveStart(id, name) {
   if (live) await liveStop();
   live = { id, until: Date.now() + LIVE_SECS * 1000 };
   $("live-name").textContent = name + " · direct";
   const pic = attr(id, "entity_picture");          // dernière image connue, floutée, en attendant le flux
-  $("live-vid").innerHTML = (pic ? `<img class="prev" alt="" src="${cfg.url + pic}" onerror="this.remove()">` : "") + `<div class="msg">Réveil de la caméra…</div>`;
+  $("live-vid").innerHTML = (pic ? `<img class="prev" alt="" src="${cfg.url + pic}" data-rm>` : "") + `<div class="msg">Réveil de la caméra…</div>`;
   $("live").classList.add("show");
   live.timer = setInterval(liveTick, 500); liveTick();
   if (!isEufy(id)) { liveImg(); return; }
@@ -1167,7 +1182,8 @@ async function liveStop() {
   const { id, timer, ws } = live; live = null; clearInterval(timer);
   if (ws) { ws.onclose = null; ws.close(); }
   $("live").classList.remove("show");
-  $("live-vid").innerHTML = "";                       // coupe la connexion au flux
+  $("live-vid").querySelectorAll("img,video").forEach((e) => { e.removeAttribute("src"); e.load?.(); }); // ferme la connexion MJPEG
+  $("live-vid").innerHTML = "";
   if (isEufy(id)) await camSleep(id);
   setTimeout(() => { camTick++; renderCams(true); }, 2500); // la dernière image du direct devient la miniature
 }
