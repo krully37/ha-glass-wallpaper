@@ -767,8 +767,14 @@ function svc(spec, ent, extra = {}) {
   call(d, s, { entity_id: ids.length > 1 ? ids : ids[0], ...extra });
 }
 
-document.addEventListener("pointerdown", () => (interacting = true));
-document.addEventListener("pointerup", () => { interacting = false; setTimeout(schedule, 50); });
+// Lively ne transmet pas toujours le « pointerup » (bouton relâché hors de la page, focus perdu) : sans garde-fou,
+// « interacting » restait vrai pour toujours et plus rien ne se redessinait (Système, Homeserver, Home Assistant).
+let interactT = 0;
+function endInteract() { clearTimeout(interactT); if (!interacting) return; interacting = false; setTimeout(schedule, 50); }
+document.addEventListener("pointerdown", () => { interacting = true; clearTimeout(interactT); interactT = setTimeout(endInteract, 4000); });
+document.addEventListener("pointerup", endInteract);
+document.addEventListener("pointercancel", endInteract);
+addEventListener("blur", endInteract);
 
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-svc]");
@@ -776,9 +782,12 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-temp]");
   if (t) {
     const id = t.dataset.e, s = st(id); if (!s || s.state === "off") return;
-    const step = s.attributes.target_temp_step || 1; // les clims n'acceptent que des degrés entiers
+    // les clims n'acceptent que des degrés entiers : HA annonce souvent target_temp_step = 0.5, on impose 1 minimum
+    const step = Math.max(1, s.attributes.target_temp_step || 1);
     const cur = pendingTemp[id] ?? s.attributes.temperature ?? 20;
-    const raw = Math.round((cur + Number(t.dataset.temp) * step) / step) * step;
+    const dir = Math.sign(Number(t.dataset.temp));
+    // une consigne en .5 (réglée ailleurs) se recale sur l'entier suivant/précédent au premier appui
+    const raw = dir > 0 ? Math.floor(cur / step) * step + step : Math.ceil(cur / step) * step - step;
     const nv = Math.min(s.attributes.max_temp ?? 30, Math.max(s.attributes.min_temp ?? 16, raw));
     pendingTemp[id] = nv; renderClimate();
     clearTimeout(tempTimers[id]);
@@ -1041,10 +1050,12 @@ async function camWake(id, onMsg) {
   if (rest > 0) { onMsg?.("La caméra finit de se rendormir…"); await sleep(rest); onMsg?.("Réveil de la caméra…"); }
   const stale = st(id)?.state === "streaming";      // état d'une session précédente pas encore retombé
   let res = null;
-  send({ type: "call_service", domain: "eufy_security", service: "start_p2p_livestream", service_data: { entity_id: id } }).then((r) => (res = r));
+  // HA ne répond qu'une fois la caméra en train de diffuser (souvent 10 s ou plus à froid) : délai de la requête
+  // plus long que l'attente ci-dessous, sinon le « délai dépassé » de send() était pris pour un échec.
+  send({ type: "call_service", domain: "eufy_security", service: "start_p2p_livestream", service_data: { entity_id: id } }, 30000).then((r) => (res = r));
   for (let t = 0; t < 250; t++) {                   // 25 s max
     if (!stale && st(id)?.state === "streaming") return true;
-    if (res) return !!res.success;
+    if (res) return !!res.success || /already_running/.test(JSON.stringify(res.error || ""));   // déjà en direct = réveillée
     await sleep(100);
   }
   return false;
