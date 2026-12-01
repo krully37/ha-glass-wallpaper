@@ -64,6 +64,22 @@ body.nograin .grain{display:none}
 .wx-now .big{font-size:58px;color:var(--warm)}
 .wx-now .t{font-size:50px;font-weight:200;line-height:1}
 .wx-now .c{font-size:18px;color:var(--muted);margin-top:4px}
+/* prochaines heures : pluie (barres, mm) + vent (km/h, flèche dans le sens où il souffle) */
+.hr{flex:1;min-width:0;margin-left:14px;padding-left:20px;border-left:1px solid var(--stroke)}
+.hr-sum{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:6px;white-space:nowrap}
+.hr-sum svg{font-size:15px;color:var(--cool)}
+.hr-sum .sp{flex:1}
+.hr-sum em{font-style:normal;color:var(--faint)}
+.hr-g{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;text-align:center}
+.hr-b{height:30px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-bottom:1px solid var(--stroke)}
+.hr-b i{display:block;width:62%;min-height:2px;border-radius:4px 4px 0 0;background:linear-gradient(var(--cool),rgba(142,197,255,.45))}
+.hr-b i.z{background:none}
+.hr-g.dry .hr-b{height:4px}
+.hr-b span{font-size:10px;color:var(--cool);line-height:1.2}
+.hr-h{font-size:12px;color:var(--muted);margin-top:4px}
+.hr-w{font-size:11px;color:var(--faint);display:flex;align-items:center;justify-content:center;gap:2px;font-variant-numeric:tabular-nums}
+.hr-w svg{width:9px;height:9px;flex:none}
+.hr-w.gust{color:var(--warm)}
 .wx-meta{display:flex;gap:16px;color:var(--muted);font-size:15px;margin-top:6px}
 .wx-meta span{display:flex;align-items:center;gap:6px}
 .fc{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
@@ -500,7 +516,7 @@ const MEDIA = { playing: "Lecture", paused: "Pause", idle: "Inactif", off: "Éte
 /* ================= WebSocket Home Assistant ================= */
 let ws, nextId = 1, backoff = 1000;
 const pending = {}, subs = {};
-let forecast = [];
+let forecast = [], hourly = [];
 
 function send(msg, timeout = 10000) {
   return new Promise((res) => {
@@ -541,6 +557,7 @@ function connect() {
         schedule();
       });
       subscribe({ type: "weather/subscribe_forecast", entity_id: E.weather, forecast_type: "daily" }, (ev) => { forecast = ev.forecast || []; schedule(); });
+      subscribe({ type: "weather/subscribe_forecast", entity_id: E.weather, forecast_type: "hourly" }, (ev) => { hourly = ev.forecast || []; schedule(); });
       schedule();
     } else if (m.type === "result" && pending[m.id]) { pending[m.id](m); delete pending[m.id]; }
     else if (m.type === "event" && subs[m.id]) subs[m.id](m.event);
@@ -567,9 +584,35 @@ function renderWeather() {
   }).join("");
   $("wx").innerHTML = `
     <div class="wx-now"><span class="big">${icon(ic)}</span>
-      <div><div class="t">${fmtT(a.temperature)}°</div><div class="c">${esc(lbl)}</div></div></div>
+      <div><div class="t">${fmtT(a.temperature)}°</div><div class="c">${esc(lbl)}</div></div>${hoursHtml()}</div>
     <div class="wx-meta"><span>${icon("drop")}${a.humidity ?? "–"} %</span><span>${icon("wind")}${fmtT(a.wind_speed)} ${esc(a.wind_speed_unit || "km/h")}</span></div>
     <div class="fc">${days}</div>`;
+}
+
+// 8 prochaines heures : résumé pluie, barres de précipitations, vent et sa direction
+const HOURS = 8;
+const hh = (d) => d.getHours() + "h";
+function hoursHtml() {
+  const t0 = Date.now() - 3600e3;                                     // l'heure en cours reste affichée jusqu'à sa fin
+  const h = hourly.filter((f) => new Date(f.datetime) > t0).slice(0, HOURS);
+  if (!h.length) return "";
+  const mm = h.map((f) => +f.precipitation || 0), tot = mm.reduce((a, b) => a + b, 0);
+  const max = Math.max(1, ...mm);                                     // échelle mini 1 mm : la bruine reste petite
+  const first = mm.findIndex((v) => v >= 0.1), end = new Date(new Date(h[h.length - 1].datetime).getTime() + 3600e3);
+  const fmm = (v) => (Math.round(v * 10) / 10).toLocaleString("fr-FR");
+  const sum = first < 0 ? `Pas de pluie d'ici ${hh(end)}`
+    : first === 0 ? `Pluie en cours · ${fmm(tot)} mm d'ici ${hh(end)}`
+    : `Pluie dès ${hh(new Date(h[first].datetime))} · ${fmm(tot)} mm`;
+  const wmax = Math.max(...h.map((f) => +f.wind_speed || 0));
+  const unit = esc(st(E.weather)?.attributes?.wind_speed_unit || "km/h");
+  const cols = h.map((f, i) => {
+    const v = mm[i], w = +f.wind_speed || 0, b = f.wind_bearing;
+    const arrow = b == null ? "" : `<svg viewBox="0 0 10 10" style="transform:rotate(${Math.round(b + 180)}deg)"><path d="M5 1v8M2 4l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    return `<div><div class="hr-b">${v >= 0.1 ? `<span>${fmm(v)}</span>` : ""}<i class="${v < 0.1 ? "z" : ""}" style="height:${v < 0.1 ? 0 : Math.max(3, Math.round((v / max) * 22))}px"></i></div>
+      <div class="hr-h">${i === 0 && new Date(f.datetime) <= Date.now() ? "Mnt" : hh(new Date(f.datetime))}</div>
+      <div class="hr-w ${w >= 40 ? "gust" : ""}">${arrow}${Math.round(w)}</div></div>`;
+  }).join("");
+  return `<div class="hr"><div class="hr-sum">${icon(first < 0 ? "drop" : "rain")}<span>${sum}</span><span class="sp"></span><em>Vent ≤ ${Math.round(wmax)} ${unit}</em></div><div class="hr-g ${first < 0 ? "dry" : ""}">${cols}</div></div>`;
 }
 
 function renderHome() {
