@@ -550,11 +550,21 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+class Server(ThreadingHTTPServer):
+    allow_reuse_address = False   # Windows : une 2e instance ne peut pas partager le port
+
+
 if __name__ == "__main__":
+    # Lancé à l'ouverture de session puis toutes les 5 min par la tâche planifiée : s'il tourne déjà, on s'arrête.
+    import socket
+    with socket.socket() as probe:
+        probe.settimeout(0.5)
+        if probe.connect_ex(("127.0.0.1", PORT)) == 0:
+            raise SystemExit(0)
     threading.Thread(target=gpu_loop, daemon=True).start()
     threading.Thread(target=main_loop, daemon=True).start()
     data["srv_enabled"] = bool(SSH_HOST)
     if SSH_HOST:
         threading.Thread(target=srv_loop, daemon=True).start()
     threading.Thread(target=media_loop, daemon=True).start()
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    Server(("127.0.0.1", PORT), Handler).serve_forever()
