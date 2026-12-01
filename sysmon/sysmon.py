@@ -476,7 +476,9 @@ def media_cmd(cmd):
     return asyncio.run_coroutine_threadsafe(go(), loop).result(timeout=5)
 
 
-LOCAL_ORIGIN = re.compile(r"^(null|file://|https?://(localhost|127\.0\.0\.1)(:\d+)?)$")
+# Lively (WebView2) sert le fond d'écran sous un hôte virtuel du type https://42633d45707de1b6.localhost :
+# tout *.localhost pointe obligatoirement vers la machine elle-même, donc on l'accepte.
+LOCAL_ORIGIN = re.compile(r"^(null|file://|https?://(([a-z0-9-]+\.)*localhost|127\.0\.0\.1)(:\d+)?)$")
 
 
 class Handler(BaseHTTPRequestHandler):
