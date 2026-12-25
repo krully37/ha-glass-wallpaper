@@ -207,6 +207,8 @@ Le coût vient du nombre d'images redessinées. Si tu modifies la page :
 - pas d'animation CSS infinie ni de boucle `requestAnimationFrame` : une seule suffit à redessiner l'écran à sa fréquence maximale. Tout ce qui bouge passe par l'horloge unique (`setInterval` à `LOOK.fps`) ;
 - pas de `backdrop-filter` sur les cartes : le verre est peint dans le canvas du fond, une fois par seconde.
 
+Pour mettre le fond en pause pendant un jeu : Lively > Paramètres > Performances > règles par application. Le fond s'arrête alors complètement (0 % GPU) et reste figé tant que la fenêtre du jeu est visible, sur tous les écrans, puis se remet à jour. `LivelyInfo.json` doit contenir `"Arguments": "--pause-event true"`.
+
 `outils/mesure.py` mesure les fonds Lively en cours. `outils/banc.py` compare des variantes CSS/JS de la page dans Edge (Python, `psutil`, `websockets`, carte NVIDIA).
 
 ## Caméras Eufy sur batterie

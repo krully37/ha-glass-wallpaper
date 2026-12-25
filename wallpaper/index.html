@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <title>Maison · verre dépoli</title>
 <script src="config.js"></script>
+<script>
+/* Lively ne cherche le processus graphique de la page (« Intermediate D3D Window ») qu'une fois, juste après « load ».
+   Si la page charge trop vite il ne le trouve pas, et sa pause n'a alors plus aucun effet, sans message d'erreur.
+   Un cadre laissé ouvert retient « load » 2 s ; l'affichage, lui, n'attend pas. */
+{ const f = document.createElement("iframe"); f.hidden = true; document.documentElement.append(f); f.contentDocument.open(); setTimeout(() => { f.contentDocument.close(); f.remove(); }, 2000); }
+</script>
 <style>
 :root{
   --text:#f3f5ff; --muted:rgba(228,234,255,.58); --faint:rgba(228,234,255,.32);
@@ -618,8 +624,8 @@ function connect() {
 /* ================= rendu ================= */
 // entités affichées : les autres changements d'état (des dizaines par minute) ne redessinent rien
 const SHOWN = new Set(JSON.stringify(E).match(/[a-z_]+\.[a-z0-9_]+/g));
-let interacting = false, queued = false;
-function schedule() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; if (!interacting) render(); }); }
+let interacting = false, queued = false, wpPaused = false;
+function schedule() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; if (!interacting && !wpPaused) render(); }); }
 
 function render() {
   renderWeather(); renderHome(); renderLights(); renderCovers(); renderClimate(); renderMedia(); renderNow();
@@ -1004,7 +1010,7 @@ function pumpBadge(fans, pk) {
 
 // Une seule horloge anime ventilateurs, pompe, égaliseur et fond, à LOOK.fps images/s. Ne pas la remplacer par
 // requestAnimationFrame ou une animation CSS infinie : l'écran serait redessiné à sa fréquence maximale (100 fois/s ou plus).
-let fanLast = performance.now(), motionN = 0, wpPaused = false;
+let fanLast = performance.now(), motionN = 0, motionT = 0;
 function fanStep(now) {
   const dt = Math.min((now - fanLast) / 1000, 5); fanLast = now; // pas de plafond serré : l'angle reste juste même à faible FPS
   document.querySelectorAll("[data-fan]").forEach((el) => {
@@ -1019,12 +1025,14 @@ function fanStep(now) {
 function eqStep(now) {
   document.querySelectorAll(".eq i").forEach((el, i) => { el.style.transform = `scaleY(${(0.64 - 0.36 * Math.cos(2 * Math.PI * (now / 1000 + [0, 0.4, 0.7][i % 3]))).toFixed(2)})`; });
 }
-setInterval(() => {
-  if (wpPaused || document.hidden || live) return;             // en pause ou direct affiché par-dessus : rien ne bouge
+function motionStart() { clearInterval(motionT); fanLast = performance.now(); motionT = setInterval(motionTick, 1000 / LOOK.fps); }
+function motionTick() {
+  if (document.hidden || live) return;                         // masqué ou direct affiché par-dessus : rien ne bouge
   const now = performance.now();
   fanStep(now); eqStep(now);
   if (LOOK.animate && ++motionN % LOOK.fps === 0) bgDraw();   // fond : 1 fois par seconde, 2 niveaux de couleur sur 255 au plus par pas
-}, 1000 / LOOK.fps);
+}
+motionStart();
 
 /* ================= en cours de lecture (PC via sysmon + lecteurs Home Assistant) ================= */
 let pcMedia = null, npPick = null, npKey = "";
@@ -1093,7 +1101,7 @@ function tickNow(cur) {
   const p = $("np-p"), b = $("np-b"); if (!p || !b) return;
   p.textContent = mmss(npPos(cur)); b.style.width = (npPos(cur) / cur.dur) * 100 + "%";
 }
-setInterval(() => { if (!interacting) renderNow(); }, 1000);
+setInterval(() => { if (!interacting && !wpPaused) renderNow(); }, 1000);
 async function npCmd(cmd, k) {
   if (k === "pc") {
     try { await fetch(`${SYS_URL}/media/${cmd}`, { method: "POST" }); } catch { toast("Contrôle média du PC indisponible"); }
@@ -1142,7 +1150,15 @@ async function camSleep(id) {
 }
 // Lively met le fond en pause (appli au premier plan, plein écran, veille) ou la page est masquée :
 // on coupe le direct pour ne pas vider la batterie des caméras
-window.livelyWallpaperPlaybackChanged = (data) => { try { wpPaused = !!JSON.parse(data).IsPaused; if (wpPaused) liveStop(); } catch {} };
+// (nécessite "Arguments": "--pause-event true" dans LivelyInfo.json). Pause : plus d'animation, de mesures ni de rendu ;
+// la connexion Home Assistant reste ouverte pour repartir à jour.
+window.livelyWallpaperPlaybackChanged = (data) => {
+  let p; try { p = !!(typeof data === "string" ? JSON.parse(data) : data).IsPaused; } catch { return; }
+  if (p === wpPaused) return;
+  wpPaused = p;
+  if (p) { clearInterval(motionT); liveStop(); }
+  else { motionStart(); bgDraw(); tick(); pollSys(); schedule(); renderNow(); }
+};
 document.addEventListener("visibilitychange", () => { if (document.hidden) liveStop(); });
 // photo = réveil, une capture pendant que la caméra diffuse (≈ 2 s), arrêt immédiat (l'intégration ne capture qu'en direct)
 async function camSnap(id) {
@@ -1403,7 +1419,7 @@ document.addEventListener("click", async (e) => {
   if (!e.target.closest("[data-reset]")) return;
   try { await fetch(SYS_URL + "/reset-peaks", { method: "POST" }); toast("Pics remis à zéro"); pollSys(); } catch { toast("Service de mesures injoignable"); }
 });
-setInterval(pollSys, 1500); pollSys();
+setInterval(() => { if (!wpPaused) pollSys(); }, 1500); pollSys();
 
 /* ================= horloge & caméras ================= */
 function tick() {
@@ -1413,8 +1429,8 @@ function tick() {
   $("greet").textContent = h < 5 ? "Bonne nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir";
 }
 let camTick = 0;
-setInterval(() => { camTick++; if (!interacting) renderCams(); }, 30000);
-setInterval(tick, 1000); tick();
+setInterval(() => { if (wpPaused) return; camTick++; if (!interacting) renderCams(); }, 30000);
+setInterval(() => { if (!wpPaused) tick(); }, 1000); tick();
 connect();
 </script>
 </body>
