@@ -160,10 +160,11 @@ Une carte absente de la liste est masquée. Ici, pas de carte Serveur ni Médias
 | `background` | Couleur du fond |
 | `blobs` | Les 4 taches de couleur animées du fond (couleurs CSS, transparence comprise) |
 | `glass` | Opacité des cartes : `0.5` plus transparent, `2` plus opaque |
-| `blur` | Flou derrière les cartes, en px. `0` est plus léger pour le GPU |
+| `blur` | `0` = cartes transparentes sans effet de verre. Toute autre valeur = verre dépoli (peint avec le fond, sans coût pour le GPU) |
 | `radius` | Arrondi des cartes, en px |
-| `animate` | `false` = fond fixe, moins de GPU |
+| `animate` | `false` = fond fixe, un peu moins de CPU |
 | `grain` | Léger grain sur le fond |
+| `fps` | Images par seconde des ventilateurs et de l'égaliseur (20 par défaut). C'est ce réglage qui compte le plus pour la charge |
 
 Exemple de thème « forêt » : `accent: "#f5c26b", cool: "#7fd1a8", background: "#07130e", blobs: ["rgba(40,140,90,.5)", "rgba(20,110,120,.4)", "rgba(160,170,60,.25)", "rgba(30,90,60,.3)"]`.
 
@@ -192,6 +193,21 @@ Pour voir les noms exacts : ouvre `http://127.0.0.1:8766/stats` dans un navigate
 ### Aller plus loin
 
 Le fond est une seule page, `wallpaper/index.html` : HTML, CSS et JavaScript sans dépendance ni compilation. Les couleurs de base sont des variables CSS en haut du fichier (`:root`). Tu peux le modifier et recharger le fond dans Lively.
+
+### Performances
+
+Mesuré dans Lively sur un écran 2560×1440 à 100 Hz (RTX 5070 Ti, Ryzen 7 7800X3D), fond visible et animé :
+
+| | GPU | CPU (un seul cœur) |
+|---|---|---|
+| Avant | 13,3 % | 58 à 66 % |
+| Maintenant | 0,3 % | 7 à 10 % |
+
+Le coût vient du nombre d'images redessinées. Si tu modifies la page :
+- pas d'animation CSS infinie ni de boucle `requestAnimationFrame` : une seule suffit à redessiner l'écran à sa fréquence maximale. Tout ce qui bouge passe par l'horloge unique (`setInterval` à `LOOK.fps`) ;
+- pas de `backdrop-filter` sur les cartes : le verre est peint dans le canvas du fond, une fois par seconde.
+
+`outils/mesure.py` mesure les fonds Lively en cours. `outils/banc.py` compare des variantes CSS/JS de la page dans Edge (Python, `psutil`, `websockets`, carte NVIDIA).
 
 ## Caméras Eufy sur batterie
 

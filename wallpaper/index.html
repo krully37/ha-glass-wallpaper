@@ -10,8 +10,7 @@
   --stroke:rgba(255,255,255,.13); --stroke-hi:rgba(255,255,255,.22);
   --chip:rgba(255,255,255,.07); --chip-hi:rgba(255,255,255,.14);
   --warm:#ffd27f; --cool:#8ec5ff; --ok:#7fe3b8; --bad:#ff8f8f; --violet:#b9a2ff;
-  --r:28px; --bg:#090c1a; --blur:30px; --ga1:.105; --ga2:.035;
-  --b1:rgba(88,86,214,.55); --b2:rgba(46,144,210,.45); --b3:rgba(190,82,160,.32); --b4:rgba(40,190,170,.25);
+  --r:28px; --bg:#090c1a; --ga1:.105; --ga2:.035;
 }
 *{box-sizing:border-box}
 html,body{margin:0;width:100vw;height:100vh;overflow:hidden}
@@ -22,27 +21,16 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 /* ---------- fond ---------- */
-.bg{position:fixed;inset:0;overflow:hidden;z-index:0}
-.blob{position:absolute;border-radius:50%;will-change:transform}
-.b1{width:1500px;height:1500px;left:-300px;top:-600px;background:radial-gradient(circle,var(--b1),transparent 62%);animation:d1 70s ease-in-out infinite alternate}
-.b2{width:1300px;height:1300px;right:-350px;top:-400px;background:radial-gradient(circle,var(--b2),transparent 62%);animation:d2 85s ease-in-out infinite alternate}
-.b3{width:1200px;height:1200px;left:700px;top:500px;background:radial-gradient(circle,var(--b3),transparent 62%);animation:d3 95s ease-in-out infinite alternate}
-.b4{width:900px;height:900px;left:-200px;bottom:-500px;background:radial-gradient(circle,var(--b4),transparent 62%);animation:d2 110s ease-in-out infinite alternate-reverse}
-@keyframes d1{to{transform:translate(380px,160px) scale(1.12)}}
-@keyframes d2{to{transform:translate(-320px,220px) scale(.92)}}
-@keyframes d3{to{transform:translate(-260px,-180px) scale(1.15)}}
-.grain{position:fixed;inset:0;z-index:1;opacity:.06;pointer-events:none;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* Tout ce qui ne change presque pas (taches, grain, verre des cartes) est peint dans un canvas, une fois par seconde.
+   Pas de backdrop-filter ni d'animation CSS infinie ici : chacun oblige à redessiner tout l'écran à chaque image. */
+#bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block}
 
 /* ---------- grille ---------- */
 .wrap{position:absolute;z-index:2;left:60px;top:36px;width:calc(100vw - 120px);height:calc(100vh - 72px);transform-origin:0 0;align-content:stretch;display:grid;grid-template-columns:repeat(24,1fr);gap:20px;align-items:stretch}
 .card{position:relative;border-radius:var(--r);padding:26px 28px;
   background:linear-gradient(145deg,rgba(255,255,255,var(--ga1)),rgba(255,255,255,var(--ga2)));
   border:1px solid var(--stroke);
-  box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.13);
-  backdrop-filter:blur(var(--blur)) saturate(150%);-webkit-backdrop-filter:blur(var(--blur)) saturate(150%)}
-body.still .blob{animation:none}
-body.nograin .grain{display:none}
+  box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.13)}
 .col{display:flex;flex-direction:column}
 .s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s10{grid-column:span 10}.s24{grid-column:span 24}
 .row2{display:contents}
@@ -115,13 +103,13 @@ button.tile:active{transform:scale(.97)}
 .cam img{position:relative;width:100%;height:100%;object-fit:cover;display:block}
 .cam .ph{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:6px;color:var(--faint);font-size:13px;background:radial-gradient(circle at 50% 40%,rgba(142,197,255,.10),transparent 70%)}
 .cam .ph svg{font-size:30px}
-.cam span{position:absolute;left:12px;bottom:10px;font-size:14px;padding:4px 10px;border-radius:999px;background:rgba(10,12,28,.55);backdrop-filter:blur(8px)}
+.cam span{position:absolute;left:12px;bottom:10px;font-size:14px;padding:4px 10px;border-radius:999px;background:rgba(10,12,28,.72)}
 .cam .rec{position:absolute;right:12px;top:10px;width:10px;height:10px;border-radius:50%;background:var(--bad);box-shadow:0 0 12px var(--bad);display:none}
 .cam.motion .rec{display:block}
 
 /* ---------- en cours de lecture ---------- */
 .now{overflow:hidden}
-.now>.bg{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(60px) saturate(150%);opacity:.42;pointer-events:none;transition:opacity .8s}
+.now>.bg{position:absolute;left:-60px;top:-60px;width:calc(100% + 120px);height:calc(100% + 120px);opacity:.42;pointer-events:none}
 .now>:not(.bg){position:relative}
 .np{flex:1;display:flex;flex-direction:column;gap:14px;min-height:0}
 .np .cover{flex:1 1 0;min-height:110px;max-height:300px;aspect-ratio:1;align-self:center;border-radius:24px;background:rgba(255,255,255,.06) center/cover no-repeat;
@@ -131,7 +119,7 @@ button.tile:active{transform:scale(.97)}
 .np .ar{font-size:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
 .np .prog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--faint);font-variant-numeric:tabular-nums}
 .np .prog .bar{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
-.np .prog .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cool),#fff);border-radius:3px;transition:width 1s linear}
+.np .prog .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cool),#fff);border-radius:3px}
 .np .ctl2{display:flex;justify-content:center;align-items:center;gap:16px}
 .np .ctl2 button{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:19px;background:var(--chip);border:1px solid var(--stroke);transition:background .2s,transform .1s}
 .np .ctl2 button:hover{background:var(--chip-hi)}
@@ -144,23 +132,21 @@ button.tile:active{transform:scale(.97)}
 .np.idle{justify-content:center;align-items:center;color:var(--faint);gap:10px;font-size:16px}
 .np.idle svg{font-size:54px;opacity:.5}
 .eq{display:inline-flex;gap:2px;align-items:flex-end;height:14px;margin-left:8px;vertical-align:-1px}
-.eq i{width:3px;background:var(--ok);border-radius:1px;animation:eq 1s ease-in-out infinite}
-.eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.7s}
-@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+.eq i{width:3px;height:14px;background:var(--ok);border-radius:1px;transform-origin:bottom;transform:scaleY(.4);will-change:transform}
 /* caméras : photo / direct à la demande */
 .cam{cursor:pointer}
 .cam .cb{position:absolute;right:8px;top:8px;display:flex;gap:6px;opacity:0;transition:opacity .2s}
 .cam:hover .cb{opacity:1}
-.cam .cb button{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:16px;background:rgba(10,12,28,.62);backdrop-filter:blur(8px);border:1px solid var(--stroke)}
+.cam .cb button{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:16px;background:rgba(10,12,28,.76);border:1px solid var(--stroke)}
 .cam .cb button:hover{background:rgba(50,58,100,.85)}
 .cam .go{position:absolute;inset:0;display:grid;place-items:center;font-size:34px;color:#fff;opacity:0;transition:opacity .2s;background:rgba(5,7,18,.25);pointer-events:none}
 .cam:hover .go{opacity:.9}
 .cam.waking .ph div::after{content:" · photo en cours…"}
-.live{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:rgba(5,7,18,.55);backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .25s}
-.live.show{opacity:1;pointer-events:auto}
+.live{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:rgba(5,7,18,.55);backdrop-filter:blur(14px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
+.live.show{opacity:1;visibility:visible;pointer-events:auto}
 .live .box{width:min(1400px,78vw);border-radius:28px;padding:18px;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid var(--stroke);box-shadow:0 40px 120px rgba(0,0,0,.6)}
 .live .lh{display:flex;align-items:center;gap:12px;font-size:19px;margin:2px 6px 14px}
-.live .lh .dotl{width:10px;height:10px;border-radius:50%;background:var(--bad);box-shadow:0 0 12px var(--bad);animation:blink 1.2s infinite}
+.live .lh .dotl{width:10px;height:10px;border-radius:50%;background:var(--bad);box-shadow:0 0 12px var(--bad)}
 .live .lh .sp{flex:1}
 .live .lh .cd{color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
 .live .vid{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000;display:grid;place-items:center;color:var(--faint);font-size:17px}
@@ -168,7 +154,6 @@ button.tile:active{transform:scale(.97)}
 .live .vid img.prev{filter:blur(10px) brightness(.45);transform:scale(1.06)}
 .live .vid .msg{position:relative;z-index:2;text-shadow:0 2px 14px #000}
 .live .ft{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
-@keyframes blink{50%{opacity:.3}}
 /* hold-to-confirm */
 .hold{position:relative;overflow:hidden}
 .hold::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--warm);border-radius:3px}
@@ -307,7 +292,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height
 .cool{display:flex;gap:26px;align-items:center;justify-content:flex-start;padding:2px 0}
 .cool .fanb{margin-left:0}
 .pumpb{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.pumpb [data-fan]{position:relative}
 .pumpb svg{width:40px;height:44px;display:block;overflow:visible}
+.pumpb svg.rot{position:absolute;left:5px;top:11px;width:30px;height:30px;will-change:transform}
 .pumpb .rv{display:flex;flex-direction:column;line-height:1.15;font-variant-numeric:tabular-nums}
 .pumpb .rv span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7fd8ff}
 .pumpb .rv em{font-style:normal;color:var(--text);font-size:18px}
@@ -352,13 +339,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height
 .conn i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
 .conn.ok i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
 .conn.err i{background:var(--bad);box-shadow:0 0 8px var(--bad)}
-.toast{position:fixed;z-index:4;left:50%;top:20px;transform:translate(-50%,-10px);opacity:0;padding:10px 18px;border-radius:999px;background:rgba(20,24,50,.75);backdrop-filter:blur(12px);border:1px solid var(--stroke);font-size:15px;transition:all .3s;pointer-events:none}
+.toast{position:fixed;z-index:4;left:50%;top:20px;transform:translate(-50%,-10px);opacity:0;padding:10px 18px;border-radius:999px;background:rgba(20,24,50,.92);border:1px solid var(--stroke);font-size:15px;transition:all .3s;pointer-events:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
-<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div>
-<div class="grain"></div>
+<canvas id="bg"></canvas>
 <div class="conn" id="conn"><i></i><span>Connexion…</span></div>
 <div class="toast" id="toast"></div>
 <div class="live" id="live"><div class="box">
@@ -462,16 +448,13 @@ const fmtT = (v) => (v == null || isNaN(v) ? "–" : (Math.round(v * 10) / 10).t
 const THEME = Object.assign({
   accent: "#ffd27f", cool: "#8ec5ff", ok: "#7fe3b8", bad: "#ff8f8f", background: "#090c1a",
   blobs: ["rgba(88,86,214,.55)", "rgba(46,144,210,.45)", "rgba(190,82,160,.32)", "rgba(40,190,170,.25)"],
-  glass: 1, blur: 30, radius: 28, animate: true, grain: true,
+  glass: 1, blur: 30, radius: 28, animate: true, grain: true, fps: 20,
 }, cfg.theme);
 (() => {
   const r = document.documentElement.style, T = THEME;
   r.setProperty("--warm", T.accent); r.setProperty("--cool", T.cool); r.setProperty("--ok", T.ok); r.setProperty("--bad", T.bad);
-  r.setProperty("--bg", T.background); r.setProperty("--blur", T.blur + "px"); r.setProperty("--r", T.radius + "px");
+  r.setProperty("--bg", T.background); r.setProperty("--r", T.radius + "px");
   r.setProperty("--ga1", (0.105 * T.glass).toFixed(3)); r.setProperty("--ga2", (0.035 * T.glass).toFixed(3));
-  (T.blobs || []).slice(0, 4).forEach((c, i) => r.setProperty("--b" + (i + 1), c));
-  document.body.classList.toggle("still", !T.animate);
-  document.body.classList.toggle("nograin", !T.grain);
 })();
 
 // disposition : [carte, largeur sur 24 colonnes] dans l'ordre d'affichage ; une carte absente est masquée
@@ -498,6 +481,73 @@ function fitScreen() {
 }
 addEventListener("resize", fitScreen); fitScreen();
 
+
+/* ================= fond peint : taches, grain et verre des cartes ================= */
+const LOOK = { background: THEME.background, blobs: THEME.blobs || [], grain: THEME.grain, animate: THEME.animate, frost: THEME.blur > 0, fps: Math.round(Math.max(1, Math.min(60, +THEME.fps || 20))) };
+const bgCanvas = $("bg"), bgCtx = bgCanvas.getContext("2d", { alpha: false });
+// [diamètre, gauche, haut, décalage x, décalage y, échelle finale, durée d'un trajet (s), départ à la fin]
+const BLOBS = [
+  [1500, () => -300, () => -600, 380, 160, 1.12, 70],
+  [1300, (w) => w - 950, () => -400, -320, 220, 0.92, 85],
+  [1200, () => 700, () => 500, -260, -180, 1.15, 95],
+  [900, () => -200, (w, h) => h - 400, -320, 220, 0.92, 110, true],
+];
+let bgGrain = null, bgCards = null;
+{
+  const im = new Image();
+  im.onload = () => { bgGrain = bgCtx.createPattern(im, "repeat"); bgDraw(); };
+  if (LOOK.grain) im.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E";
+}
+// [couleur, même couleur transparente] ; sat = 1.5 donne la version « derrière le verre » (équivaut à saturate(150%))
+function bgColor(c, sat = 1) {
+  bgCtx.fillStyle = "#000"; bgCtx.fillStyle = c;      // le canvas normalise n'importe quelle couleur CSS
+  const v = bgCtx.fillStyle, h = /^#(..)(..)(..)$/.exec(v);
+  const [r, g, b, a = 1] = h ? h.slice(1).map((x) => parseInt(x, 16)) : v.match(/[\d.]+/g).map(Number);
+  const l = (0.213 * r + 0.715 * g + 0.072 * b) * (1 - sat);
+  const rgb = [r, g, b].map((x) => Math.round(Math.max(0, Math.min(255, l + x * sat)))).join(",");
+  return [`rgba(${rgb},${a})`, `rgba(${rgb},0)`];
+}
+const bgPalette = (sat) => ({ back: bgColor(LOOK.background, sat)[0], blobs: LOOK.blobs.slice(0, 4).map((c) => bgColor(c, sat)) });
+const BG_PLAIN = bgPalette(1), BG_GLASS = bgPalette(1.5);
+function bgLayout() {                                 // contours des cartes, relus seulement quand leur taille change
+  const k = devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+  if (bgCanvas.width !== Math.round(W * k) || bgCanvas.height !== Math.round(H * k)) { bgCanvas.width = Math.round(W * k); bgCanvas.height = Math.round(H * k); }
+  bgCards = new Path2D();
+  for (const el of document.querySelectorAll(".card")) {
+    const r = el.getBoundingClientRect(); if (!r.width) continue;
+    const rad = (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) * r.width / el.offsetWidth;
+    bgCards.roundRect(r.left, r.top, r.width, r.height, rad);
+  }
+  bgDraw();
+}
+function bgPaint(pal, W, H, t) {
+  const c = bgCtx;
+  c.fillStyle = pal.back; c.fillRect(0, 0, W, H);
+  pal.blobs.forEach(([col, fade], i) => {
+    const [d, left, top, dx, dy, sc, dur, rev] = BLOBS[i];
+    let p = (t / dur) % 2; if (p > 1) p = 2 - p; if (rev) p = 1 - p;
+    p = p * p * (3 - 2 * p);                          // aller-retour adouci
+    const x = left(W, H) + d / 2 + dx * p, y = top(W, H) + d / 2 + dy * p, r = d * 0.4384 * (1 + (sc - 1) * p);
+    const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, fade);
+    c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+  });
+}
+function bgDraw() {
+  if (!bgCards) return;
+  const c = bgCtx, k = devicePixelRatio || 1, W = innerWidth, H = innerHeight, t = LOOK.animate ? Date.now() / 1000 : 0;
+  c.setTransform(k, 0, 0, k, 0, 0);
+  bgPaint(BG_PLAIN, W, H, t);
+  if (bgGrain) { c.globalAlpha = 0.06; c.fillStyle = bgGrain; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+  // verre : flouter un dégradé redonne le même dégradé, il ne reste que la saturation (ni ctx.filter ni flou : coûteux)
+  if (LOOK.frost) { c.save(); c.clip(bgCards); bgPaint(BG_GLASS, W, H, t); c.restore(); }
+}
+{
+  let q = 0;
+  const later = () => { if (!q) q = requestAnimationFrame(() => { q = 0; bgLayout(); }); };
+  const ro = new ResizeObserver(later);
+  document.querySelectorAll(".card").forEach((el) => ro.observe(el));
+  addEventListener("resize", later);
+}
 
 const WX = {
   "clear-night": ["moon", "Nuit claire"], cloudy: ["cloud", "Nuageux"], exceptional: ["bolt", "Exceptionnel"],
@@ -554,7 +604,7 @@ function connect() {
       r.result.forEach((s) => (S[s.entity_id] = cleanState(s)));
       subscribe({ type: "subscribe_events", event_type: "state_changed" }, (ev) => {
         const d = ev.data; if (d.new_state) S[d.entity_id] = cleanState(d.new_state); else delete S[d.entity_id];
-        schedule();
+        if (SHOWN.has(d.entity_id) || /^(media_player|image)\./.test(d.entity_id)) schedule();
       });
       subscribe({ type: "weather/subscribe_forecast", entity_id: E.weather, forecast_type: "daily" }, (ev) => { forecast = ev.forecast || []; schedule(); });
       subscribe({ type: "weather/subscribe_forecast", entity_id: E.weather, forecast_type: "hourly" }, (ev) => { hourly = ev.forecast || []; schedule(); });
@@ -566,6 +616,8 @@ function connect() {
 }
 
 /* ================= rendu ================= */
+// entités affichées : les autres changements d'état (des dizaines par minute) ne redessinent rien
+const SHOWN = new Set(JSON.stringify(E).match(/[a-z_]+\.[a-z0-9_]+/g));
 let interacting = false, queued = false;
 function schedule() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; if (!interacting) render(); }); }
 
@@ -904,12 +956,12 @@ function renderSrv(d) {
 }
 
 /* ---- ventilateurs : rotation pilotée par la vitesse réelle (affichée au 1/25e pour rester lisible) ---- */
-const FAN_SCALE = 1 / 25;
+const FAN_SCALE = 1 / 25, PUMP_SCALE = 1 / 50;   // pompe deux fois plus lente : à 20 images/s elle semblerait tourner à l'envers
 const fanState = {};
 const BLADES = [0, 72, 144, 216, 288].map((a) => `<path transform="rotate(${a} 12 12)" d="M12 12C10.9 8.6 11.7 4.7 14.5 3.5c1.7-.7 2.8.8 1.9 2.4C15.3 8 13.6 10.4 12 12z"/>`).join("");
 function fanSvg(key) {
   const a = fanState[key]?.a || 0;
-  return `<svg viewBox="0 0 24 24" style="transform:rotate(${a}deg)"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-opacity=".3"/><g fill="currentColor" fill-opacity=".85">${BLADES}</g><circle cx="12" cy="12" r="2.3" fill="currentColor"/></svg>`;
+  return `<svg class="rot" viewBox="0 0 24 24" style="transform:rotate(${a}deg)"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-opacity=".3"/><g fill="currentColor" fill-opacity=".85">${BLADES}</g><circle cx="12" cy="12" r="2.3" fill="currentColor"/></svg>`;
 }
 const FAN_COUNT = SYS.fanCount; // ventilateurs physiques branchés sur la même sonde
 const FAN_MAX = SYS.fanMax;     // vitesse max en tr/min pour afficher le % du pic
@@ -937,11 +989,10 @@ function pumpSvg(key, fail) {
     <defs><radialGradient id="pl-${key}" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="${liq}" stop-opacity=".55"/><stop offset="1" stop-color="#2a6cff" stop-opacity=".15"/></radialGradient></defs>
     <rect x="11" y="0" width="5" height="8" rx="1.5" fill="rgba(255,255,255,.18)"/><rect x="24" y="0" width="5" height="8" rx="1.5" fill="rgba(255,255,255,.18)"/>
     <rect x="3" y="7" width="34" height="36" rx="11" fill="rgba(10,16,34,.6)" stroke="rgba(255,255,255,.22)"/>
-    <circle cx="20" cy="26" r="15" fill="url(#pl-${key})"/>
-    <circle class="flow" cx="20" cy="26" r="${PUMP_R}" fill="none" stroke="${liq}" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 4.8" stroke-opacity=".8" style="stroke-dashoffset:${(-a / 360) * PUMP_C}"/>
-    <g class="imp" transform="rotate(${a} 20 26)" fill="none" stroke="${liq}" stroke-width="1.8" stroke-linecap="round">${VANES}</g>
-    <circle cx="20" cy="26" r="2.4" fill="${liq}"/>
-  </svg>`;
+    <circle cx="20" cy="26" r="15" fill="url(#pl-${key})"/><circle cx="20" cy="26" r="2.4" fill="${liq}"/>
+  </svg><svg class="rot" viewBox="0 0 30 30" style="transform:rotate(${a}deg)" fill="none" stroke="${liq}" stroke-linecap="round">
+    <circle cx="15" cy="15" r="${PUMP_R}" stroke-width="2" stroke-dasharray="2 ${(PUMP_C / 12 - 2).toFixed(3)}" stroke-opacity=".8"/>
+    <g stroke-width="1.8" transform="translate(-5 -11)">${VANES}</g></svg>`;
 }
 function pumpBadge(fans, pk) {
   const pl = (fans || []).filter((f) => f.group === "pump");
@@ -951,24 +1002,29 @@ function pumpBadge(fans, pk) {
     <span class="rv"><span>Pompe</span><em>${fail ? "Arrêt !" : Math.round(f.rpm) + " tr/min"}</em>${p ? `<small>pic ${Math.round(p.v)}${fanPct("pump", p.v, pk)}</small>` : ""}</span></span>`;
 }
 
-let fanLast = performance.now();
+// Une seule horloge anime ventilateurs, pompe, égaliseur et fond, à LOOK.fps images/s. Ne pas la remplacer par
+// requestAnimationFrame ou une animation CSS infinie : l'écran serait redessiné à sa fréquence maximale (100 fois/s ou plus).
+let fanLast = performance.now(), motionN = 0, wpPaused = false;
 function fanStep(now) {
   const dt = Math.min((now - fanLast) / 1000, 5); fanLast = now; // pas de plafond serré : l'angle reste juste même à faible FPS
   document.querySelectorAll("[data-fan]").forEach((el) => {
     const k = el.dataset.fan, target = +el.dataset.rpm || 0;
     const st = (fanState[k] ||= { a: (+k.split("-")[1] || 0) * 37, r: target }); // léger déphasage entre ventilos
     st.r += (target - st.r) * Math.min(1, dt * 1.5);           // accélère / ralentit en douceur
-    st.a = (st.a + (st.r * FAN_SCALE / 60) * 360 * dt) % 360;
-    if (el.dataset.kind === "pump") {
-      el.querySelector(".imp")?.setAttribute("transform", `rotate(${st.a} 20 26)`);
-      const fl = el.querySelector(".flow"); if (fl) fl.style.strokeDashoffset = (-st.a / 360) * PUMP_C;
-    } else el.firstElementChild.style.transform = `rotate(${st.a}deg)`;
+    if (st.r < 1) return;                                      // à l'arrêt : rien à redessiner
+    st.a = (st.a + (st.r * (el.dataset.kind === "pump" ? PUMP_SCALE : FAN_SCALE) / 60) * 360 * dt) % 360;
+    el.querySelector(".rot").style.transform = `rotate(${st.a.toFixed(1)}deg)`;
   });
 }
-function fanFrame(now) { fanStep(now); requestAnimationFrame(fanFrame); }
-requestAnimationFrame(fanFrame);
-// relais si le navigateur suspend requestAnimationFrame (fenêtre masquée, économie d'énergie…)
-setInterval(() => { const now = performance.now(); if (now - fanLast > 150) fanStep(now); }, 50);
+function eqStep(now) {
+  document.querySelectorAll(".eq i").forEach((el, i) => { el.style.transform = `scaleY(${(0.64 - 0.36 * Math.cos(2 * Math.PI * (now / 1000 + [0, 0.4, 0.7][i % 3]))).toFixed(2)})`; });
+}
+setInterval(() => {
+  if (wpPaused || document.hidden || live) return;             // en pause ou direct affiché par-dessus : rien ne bouge
+  const now = performance.now();
+  fanStep(now); eqStep(now);
+  if (LOOK.animate && ++motionN % LOOK.fps === 0) bgDraw();   // fond : 1 fois par seconde, 2 niveaux de couleur sur 255 au plus par pas
+}, 1000 / LOOK.fps);
 
 /* ================= en cours de lecture (PC via sysmon + lecteurs Home Assistant) ================= */
 let pcMedia = null, npPick = null, npKey = "";
@@ -1000,7 +1056,7 @@ function renderNow() {
   const head = `<div class="title">${icon("music")}En cours<span class="sp"></span><span class="meta">${cur ? esc(cur.label) + (cur.playing ? `<span class="eq"><i></i><i></i><i></i></span>` : " · en pause") : ""}</span></div>`;
   if (!cur) { $("c-now").innerHTML = head + `<div class="np idle">${icon("music")}<div>Rien en lecture</div></div>`; return; }
   const isHa = cur.key !== "pc";
-  $("c-now").innerHTML = `<div class="bg" style="${cur.art ? `background-image:url('${cur.art}')` : "opacity:0"}"></div>${head}
+  $("c-now").innerHTML = `${head}
     <div class="np">
       <div class="cover" style="${cur.art ? `background-image:url('${cur.art}')` : ""}">${cur.art ? "" : icon("music")}</div>
       <div class="txt"><div class="tt" title="${esc(cur.title)}">${esc(cur.title)}</div><div class="ar">${esc(cur.sub || " ")}</div></div>
@@ -1014,6 +1070,23 @@ function renderNow() {
       </div>
       ${list.length > 1 ? `<div class="srcs">${list.map((x) => `<button class="${x.key === cur.key ? "on" : ""}" data-npsrc="${x.key}">${esc(x.label)}</button>`).join("")}</div>` : ""}
     </div>`;
+  artBackdrop(cur.art || "");
+}
+// pochette floutée derrière la carte : floutée une fois en 64×64, l'agrandissement fait le reste
+const artBg = Object.assign(document.createElement("canvas"), { className: "bg", width: 64, height: 64 });
+let artUrl = "";
+function artBackdrop(url) {
+  if (url) $("c-now").prepend(artBg);
+  if (url === artUrl) return;
+  artUrl = url; const c = artBg.getContext("2d"); c.clearRect(0, 0, 64, 64);
+  if (!url) return;
+  const im = new Image();
+  im.onload = () => {
+    if (artUrl !== url) return;
+    const k = Math.max(64 / im.width, 64 / im.height), w = im.width * k, h = im.height * k;
+    c.filter = "blur(7px) saturate(150%)"; c.drawImage(im, (64 - w) / 2 - 8, (64 - h) / 2 - 8, w + 16, h + 16); c.filter = "none";
+  };
+  im.src = url;
 }
 function tickNow(cur) {
   if (!cur || !cur.dur) return;
@@ -1069,7 +1142,7 @@ async function camSleep(id) {
 }
 // Lively met le fond en pause (appli au premier plan, plein écran, veille) ou la page est masquée :
 // on coupe le direct pour ne pas vider la batterie des caméras
-window.livelyWallpaperPlaybackChanged = (data) => { try { if (JSON.parse(data).IsPaused) liveStop(); } catch {} };
+window.livelyWallpaperPlaybackChanged = (data) => { try { wpPaused = !!JSON.parse(data).IsPaused; if (wpPaused) liveStop(); } catch {} };
 document.addEventListener("visibilitychange", () => { if (document.hidden) liveStop(); });
 // photo = réveil, une capture pendant que la caméra diffuse (≈ 2 s), arrêt immédiat (l'intégration ne capture qu'en direct)
 async function camSnap(id) {
@@ -1229,6 +1302,7 @@ function liveTick() {
   if (!live) return;
   const left = Math.ceil((live.until - Date.now()) / 1000);
   if (left <= 0) { liveStop(); return; }
+  $("live").querySelector(".dotl").style.opacity = left % 2 ? 1 : 0.3;   // clignote sans animation CSS
   $("live-cd").textContent = `Arrêt automatique dans ${mmss(left)}`;
 }
 async function liveStop() {

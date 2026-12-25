@@ -6,6 +6,6 @@
   "License": "MIT",
   "Contact": "",
   "Type": 1,
-  "Arguments": null,
+  "Arguments": "--pause-event true",
   "FileName": "index.html"
 }

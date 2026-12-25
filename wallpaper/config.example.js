@@ -85,9 +85,10 @@ window.HA_CONFIG = {
     background: "#090c1a",   // fond derrière les taches de couleur
     blobs: ["rgba(88,86,214,.55)", "rgba(46,144,210,.45)", "rgba(190,82,160,.32)", "rgba(40,190,170,.25)"], // 4 taches animées
     glass: 1,                // opacité des cartes (0.5 = plus transparent, 2 = plus opaque)
-    blur: 30,                // flou derrière les cartes, en px (0 = aucun, plus léger pour le GPU)
+    blur: 30,                // verre dépoli derrière les cartes (0 = aucun)
     radius: 28,              // arrondi des cartes, en px
-    animate: true,           // false = fond fixe (moins de GPU)
+    animate: true,           // false = fond fixe (un peu moins de CPU)
+    fps: 20,                 // images/s des ventilateurs et de l'égaliseur
     grain: true,             // léger grain sur le fond
   },
 
